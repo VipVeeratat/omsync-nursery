@@ -10,7 +10,7 @@
 // band tumbles across on the wind.
 // Every piece is its own plant kind, so each shows, and can be edited, on its own in the studio.
 // Townsfolk of old Japan walk and rest in the town (kit/townsfolk.js); by night only two are out,
-// and ninjas sprint across the rooftops' shadows and leap.
+// and now and then a kunoichi in pink flees over the roofs and the sakura with ninjas on her heels.
 
 import { canidAt, settleCanid } from "../kit/canid.js";
 import { doing, fidget, isNight, percher, wander } from "../kit/critters.js";
@@ -144,6 +144,8 @@ const LIGHT = {
   ninja: ["#4a4862", "#2e2c3e", "#1a1926"],
   sash: ["#4a62b4", "#33468c"],
   glint: "#ffffff",
+  kunoichi: ["#ffb0d4", "#f06aa8", "#b83c78"],
+  kunoichiSash: ["#fff0f6", "#e0c0d8"],
   // The animals: a red fox, sika deer and Japanese macaques.
   fox: ["#e0742e", "#2b2420", "#fbf3e6", "#2b2420", "#fbf3e6"],
   canid: { R: "#6e2c2c", howl: "#5f6f84", dark: false },
@@ -278,6 +280,8 @@ const DARK = {
   ninja: ["#5c5a88", "#26243a", "#151424"],
   sash: ["#4656b0", "#2e3880"],
   glint: "#eaf6ff",
+  kunoichi: ["#ffa8d2", "#e05ea2", "#a03676"],
+  kunoichiSash: ["#fbe0f0", "#d0a8c8"],
   fox: ["#c8683a", "#241c1e", "#ddd4c8", "#241c1e", "#ddd4c8"],
   canid: { R: "#3a2226", howl: "#e4ecf8", dark: true },
   sika: ["#8a5a3a", "#4a3022", "#d8ccba", "#bca88a"],
@@ -1554,21 +1558,21 @@ function drawShower(g, f, shower, pine, amount) {
 // spread, droop and fade; now and then a second ring bursts inside the first. Three distances:
 //   far   small, dim bursts far off, drawn behind the clouds and the mountains through the
 //         haze, often;
-//   mid   middle-sized bursts higher in the sky, every 3 to 6 s;
-//   near  big, bright bursts that light the sky round them, every 5 to 9 s.
+//   mid   middle-sized bursts higher in the sky, every 2 to 4 s;
+//   near  big, bright bursts that light the sky round them, every 3 to 6 s.
 // They stay to the sides of the sky, clear of the page centre. The level-8 charged watering's
 // finale fires a volley. A shell is { size, at, rise, x, y, from, r, n, tone, inner, spin }: its
 // distance, launch time, climb in seconds, where it bursts, where it rises from, its radius, its
 // spark count, its colour (an index into the palette's hanabi) and the inner ring's colour, or -1.
 const HANABI_LIFE = 2.2; // seconds from the burst until the last spark is gone
 const HANABI_GLOW = 0.7; // seconds the burst lights the sky round it
-const HANABI_MAX = 14; // at most this many shells in the sky at once, so the sparks stay few
+const HANABI_MAX = 20; // at most this many shells in the sky at once, so the sparks stay few
 // Per distance: radius (as a share of the sky's height, kept within [min, max] px), sparks, how
 // high it bursts (shares of the sky from the top), its opacity, its glow and how often it goes up.
 const HANABI = {
-  far: { r: [0.04, 4, 7], n: [12, 4], y: [0.28, 0.5], alpha: 0.75, glow: 0.03, every: [0.9, 1.4] },
-  mid: { r: [0.11, 7, 13], n: [20, 6], y: [0.12, 0.4], alpha: 1, glow: 0.06, every: [3, 3] },
-  near: { r: [0.17, 11, 21], n: [30, 8], y: [0.08, 0.3], alpha: 1, glow: 0.1, every: [5, 4] },
+  far: { r: [0.04, 4, 7], n: [12, 4], y: [0.28, 0.5], alpha: 0.75, glow: 0.03, every: [0.5, 0.7] },
+  mid: { r: [0.11, 7, 13], n: [20, 6], y: [0.12, 0.4], alpha: 1, glow: 0.06, every: [1.8, 1.8] },
+  near: { r: [0.17, 11, 21], n: [30, 8], y: [0.08, 0.3], alpha: 1, glow: 0.07, every: [3, 2.5] },
 };
 
 const FAR = ["far"];
@@ -1735,83 +1739,213 @@ function hatFlight(f, hat) {
   };
 }
 
-// The ninjas: from the fifth watering, by night, every 20 to 40 s a ninja sprints across the town
-// from one edge to the other, and now and then a second one follows close behind. Each leaps once
-// or twice on the way, a tucked forward somersault high over the street, lands in a crouch and runs
-// on. By day they are gone. A ninja is { active, x, dir, pose, c, u, lift, ran, leaps, high }: where
-// he is, his pose ("run", "jump" or "land"), his stride clock, how far through the leap, how high
-// he is off the ground, how far he has run, where along his run he leaps, and how high he goes.
+// The ninja chase: from the fifth watering, by night, every 25 to 45 s a kunoichi in pink sprints
+// across the town from one edge to the other, two or three ninjas in black hard on her heels. She
+// takes a parkour line over the town: a big somersault up onto a town house's roof, along its
+// ridge, a hop from roof to roof or up onto the crown of a sakura and off again, and big flips on
+// the open street. The ninjas follow her line a few strides behind, flipping as she does, and now
+// and then one throws a shuriken after her, which misses. By day they are gone.
+//
+// The line is planned once, when the chase starts, as segments along s, the distance run (s is x
+// for a run to the right, -x for a run to the left): { s0, s1, y0, y1, jump, high, flips }, a run
+// along a surface at row y0, or a leap from row y0 to row y1 rising `high` rows over the higher
+// end, with `flips` somersaults. Each runner is at s = (time since the start) * speed, less the
+// gap behind her, so the chasers take her line exactly. A runner is { active, kind, x, y, floor,
+// dir, pose, u, flips, c }: where his feet are, the surface under him, and his pose.
 const NINJA_SPEED = 44; // px a second: the fastest thing on the ground
 const NINJA_STRIDE = 9; // px a running stride
-const NINJA_AIR = 0.9; // seconds in the air
-const NINJA_CROUCH = 0.18; // seconds crouched after landing
+const NINJA_CROUCH = 7; // px run in a crouch after landing
+const SHURIKEN_SPEED = 110; // px a second
 
-function restingNinja() {
-  return { active: false, x: -100, dir: 1, pose: "run", c: 0, u: 0, lift: 0, ran: 0, leaps: [], high: 0 };
-}
-
-function startNinja(f, n, dir, x) {
-  const run = f.cols + 30;
-  const leaps = f.rand() < 0.45 ? [0.2 + f.rand() * 0.2, 0.6 + f.rand() * 0.2] : [0.3 + f.rand() * 0.4];
-  Object.assign(n, restingNinja(), {
-    active: true,
-    dir,
-    x,
-    c: f.rand(),
-    leaps: leaps.map((share) => Math.abs(x - (dir > 0 ? -10 : f.cols + 10)) + share * run),
-  });
-}
-
-function stepNinja(f, n, dt) {
-  if (!n.active) return;
-  const speed = n.pose === "land" ? NINJA_SPEED * 0.5 : NINJA_SPEED;
-  n.x += n.dir * speed * dt;
-  n.ran += speed * dt;
-  if (n.pose === "jump") {
-    n.u = (f.time - n.leapAt) / NINJA_AIR;
-    if (n.u >= 1) {
-      n.pose = "land";
-      n.lift = 0;
-      n.landed = f.time;
-    } else {
-      n.lift = 4 * n.high * n.u * (1 - n.u);
-    }
-  } else if (n.pose === "land") {
-    if (f.time - n.landed > NINJA_CROUCH) n.pose = "run";
-  } else {
-    n.c += (speed * dt) / NINJA_STRIDE;
-    if (n.leaps.length && n.ran >= n.leaps[0]) {
-      n.leaps.shift();
-      n.pose = "jump";
-      n.leapAt = f.time;
-      n.u = 0;
-      n.high = Math.min(16 + f.rand() * 8, f.groundY * 0.3);
-    }
+// The surfaces a ninja can run on: the top row of each town house's roof, as machiya() draws it,
+// and the top of each grown sakura's crown, as sakuraSpots() finds it.
+function chaseSurfaces(f) {
+  const out = [];
+  for (const p of f.plants) {
+    if (p.kind !== "machiya" || p.shown - p.born < 1.5) continue;
+    const w = 26 + (p.seed % 3) * 2;
+    const x = p.x - (w >> 1);
+    out.push({ x0: x + 1, x1: x + w - 2, y: f.groundY + p.depth - 32, roof: true });
   }
-  if ((n.dir > 0 && n.x > f.cols + 14) || (n.dir < 0 && n.x < -14)) n.active = false;
+  for (const spot of sakuraSpots(f)) {
+    const { x, y } = spot.top();
+    out.push({ x0: x - 2, x1: x + 2, y: y - 1, roof: false });
+  }
+  return out;
 }
 
-function runNinjas(f, dt) {
-  const { ninja, ninjaPartner } = f.extra;
+function chaseRoute(f, dir) {
+  const ground = f.groundY + 7;
+  const sStart = dir > 0 ? -14 : -(f.cols + 14);
+  const sEnd = dir > 0 ? f.cols + 14 : 14;
+  const plats = chaseSurfaces(f)
+    .map((p) => ({ a: dir > 0 ? p.x0 : -p.x1, b: dir > 0 ? p.x1 : -p.x0, y: p.y, roof: p.roof }))
+    .filter((p) => p.a > sStart + 40 && p.b < sEnd - 30)
+    .sort((p, q) => p.a - q.a);
+  const segs = [];
+  let s = sStart;
+  let y = ground;
+  const run = (to) => {
+    if (to > s) segs.push({ s0: s, s1: to, y0: y, y1: y, jump: false });
+    s = Math.max(s, to);
+  };
+  const jump = (to, y1) => {
+    const top = Math.min(y, y1);
+    const flips = f.rand() < 0.45 ? 2 : 1;
+    const high = Math.min((flips > 1 ? 20 : 14) + f.rand() * 6, top - 10);
+    segs.push({ s0: s, s1: to, y0: y, y1, jump: true, high, flips });
+    s = to;
+    y = y1;
+  };
+  // A big flip on the open street, wherever the run on the ground is long enough for one.
+  const streetFlips = (to) => {
+    while (y === ground && to - s > 120) {
+      run(s + 30 + f.rand() * 30);
+      jump(s + 40 + f.rand() * 8, ground);
+    }
+  };
+  for (let i = 0; i < plats.length; i += 1) {
+    const p = plats[i];
+    const land = Math.min(p.b, p.a + (p.roof ? 3 : 2));
+    if (land < s + 14) continue;
+    if (y === ground) {
+      const take = land - (38 + f.rand() * 10);
+      if (take < s + 6 || f.rand() < 0.15) continue;
+      streetFlips(take);
+      run(take);
+    } else if (land - s > 64) {
+      // Too far to the next roof: a flip down to the street first.
+      jump(s + 36 + f.rand() * 6, ground);
+      i -= 1;
+      continue;
+    }
+    jump(land, p.y);
+    if (p.roof) run(p.b - 1);
+  }
+  if (y !== ground) jump(s + 36 + f.rand() * 6, ground);
+  streetFlips(sEnd);
+  run(sEnd);
+  return { dir, start: sStart, end: sEnd, segs };
+}
+
+// The surface under column x for someone with his feet on row y: the highest roof or crown below
+// him there, or the street.
+function floorAt(f, route, x, y) {
+  let floor = f.groundY + 7;
+  for (const seg of route.segs) {
+    if (seg.jump || seg.y0 >= floor || seg.y0 < y) continue;
+    const a = route.dir > 0 ? seg.s0 : -seg.s1;
+    const b = route.dir > 0 ? seg.s1 : -seg.s0;
+    if (x >= a - 1 && x <= b + 1) floor = seg.y0;
+  }
+  return floor;
+}
+
+// Places runner n at distance s along the route; `k` varies his flips from hers.
+function placeRunner(f, route, n, s, k) {
+  const ground = f.groundY + 7;
+  n.dir = route.dir;
+  n.x = route.dir * s;
+  n.c = s / NINJA_STRIDE;
+  n.pose = "run";
+  n.y = ground;
+  if (s < route.start || s >= route.end) {
+    n.floor = ground;
+    return;
+  }
+  const i = route.segs.findIndex((seg) => s < seg.s1);
+  const seg = route.segs[i];
+  if (seg.jump) {
+    const u = (s - seg.s0) / (seg.s1 - seg.s0);
+    const rise = seg.high + Math.abs(seg.y1 - seg.y0) / 2;
+    n.pose = "jump";
+    n.u = u;
+    n.flips = seg.flips + ((i + k) % 3 === 0 ? 1 : 0);
+    n.y = seg.y0 + (seg.y1 - seg.y0) * u - 4 * rise * u * (1 - u);
+  } else {
+    n.y = seg.y0;
+    if (i > 0 && route.segs[i - 1].jump && s - seg.s0 < NINJA_CROUCH) n.pose = "land";
+  }
+  n.floor = floorAt(f, route, n.x, n.y);
+}
+
+function restingRunner(kind) {
+  return { active: false, kind, x: -100, y: null, floor: null, dir: 1, pose: "run", c: 0, u: 0, flips: 1 };
+}
+
+function startChase(f) {
+  const { chase, chasers, shuriken } = f.extra;
+  const dir = f.rand() < 0.5 ? 1 : -1;
+  chase.route = chaseRoute(f, dir);
+  chase.t0 = f.time;
+  chase.active = true;
+  let gap = 0;
+  const count = f.rand() < 0.5 ? 2 : 3;
+  chasers.forEach((n, i) => {
+    gap += 20 + f.rand() * 12;
+    n.gap = gap;
+    n.active = i < count;
+  });
+  shuriken.stars = [];
+  shuriken.due = f.time + 1.5;
+}
+
+function runChase(f) {
+  const { chase, chasers, shuriken } = f.extra;
   const out = isNight(f) && f.stage >= 5;
   if (!out) {
-    ninja.active = false;
-    ninjaPartner.active = false;
+    chase.active = false;
+    for (const n of chasers) n.active = false;
+    shuriken.stars = [];
   }
-  tickTimer(
-    f,
-    ninja,
-    [20, 20],
-    () => {
-      const dir = f.rand() < 0.5 ? 1 : -1;
-      const x = dir > 0 ? -10 : f.cols + 10;
-      startNinja(f, ninja, dir, x);
-      if (f.rand() < 0.35) startNinja(f, ninjaPartner, dir, x - dir * (16 + f.rand() * 14));
-    },
-    out && !ninja.active && !ninjaPartner.active,
-  );
-  stepNinja(f, ninja, dt);
-  stepNinja(f, ninjaPartner, dt);
+  tickTimer(f, chase, [25, 20], () => startChase(f), out && !chase.active);
+  if (!chase.active) return;
+  const route = chase.route;
+  const ran = route.start + (f.time - chase.t0) * NINJA_SPEED;
+  placeRunner(f, route, chase, ran, 0);
+  let last = ran;
+  chasers.forEach((n, k) => {
+    if (!n.active) return;
+    placeRunner(f, route, n, ran - n.gap, k + 1);
+    last = ran - n.gap;
+  });
+  // A chaser on his feet throws a shuriken after her now and then.
+  if (f.time >= shuriken.due) {
+    shuriken.due = f.time + 1.2 + f.rand() * 1.6;
+    const thrower = chasers.filter((n) => n.active && n.pose === "run" && n.x > 0 && n.x < f.cols)[0];
+    if (thrower && shuriken.stars.length < 4) {
+      shuriken.stars.push({ x: thrower.x + thrower.dir * 6, y: thrower.y - 8, dir: thrower.dir, at: f.time });
+    }
+  }
+  shuriken.stars = shuriken.stars.filter((st) => f.time - st.at < 1.4);
+  if (last >= route.end) {
+    chase.active = false;
+    for (const n of chasers) n.active = false;
+  }
+}
+
+// A shuriken: a four-pointed steel star, spinning as it flies.
+function drawShuriken(g, f, star) {
+  const t = f.time - star.at;
+  const x = Math.round(star.x + star.dir * SHURIKEN_SPEED * t);
+  const y = Math.round(star.y + 6 * t * t);
+  const [lit, dark] = g.pal.steel;
+  rect(g, dark, x, y, 1, 1);
+  const arms =
+    Math.floor(t * 16) % 2
+      ? [
+          [-1, -1],
+          [1, -1],
+          [-1, 1],
+          [1, 1],
+        ]
+      : [
+          [0, -1],
+          [1, 0],
+          [0, 1],
+          [-1, 0],
+        ];
+  for (const [dx, dy] of arms) rect(g, lit, x + dx, y + dy, 1, 1);
 }
 
 // The townsfolk: who comes out, from which watering, how fast they walk, and whether they are
@@ -2132,24 +2266,34 @@ const extras = runCast(
       layer: "far ones behind the mountains; near ones in front of the plants, behind the animals",
       arrives: 8,
       fixed:
-        "far shells every 1 to 2 s, middle ones every 3 to 6 s, big near ones every 5 to 9 s, " +
-        "at most 14 at once, and a volley at the full watering's finale",
+        "far shells about twice a second, middle ones every 2 to 4 s, big near ones every 3 to 6 s, " +
+        "at most 20 at once, and a volley at the full watering's finale",
       sprites: ["fireworks", "fireworks-far"],
     },
     ...animals,
     ...birds,
     ...townsfolk,
-    drawStep("ninja", (g, f) => {
-      for (const n of [f.extra.ninja, f.extra.ninjaPartner]) {
+    drawStep("chase", (g, f) => {
+      const { chase, chasers, shuriken } = f.extra;
+      for (const n of [...chasers].reverse()) {
         if (n.active && n.x > -12 && n.x < f.cols + 12) ninjaAt(g, n, f.time);
       }
+      if (chase.active && chase.x > -12 && chase.x < f.cols + 12) ninjaAt(g, chase, f.time);
+      for (const star of shuriken.stars) drawShuriken(g, f, star);
     }),
     {
-      label: "ninja sprinting across and leaping (night)",
+      label: "kunoichi in pink, fleeing over the roofs (night chase)",
       kind: "animal",
       family: "townsfolk",
-      presence: ["ninja", "ninjaPartner"],
-      sprites: ["ninja", "ninja-jump", "ninja-flip", "ninja-land"],
+      presence: ["chase"],
+      sprites: ["kunoichi", "kunoichi-jump", "kunoichi-flip", "kunoichi-land"],
+    },
+    {
+      label: "ninjas in black, chasing her (night chase)",
+      kind: "animal",
+      family: "townsfolk",
+      presence: ["chasers[0]", "chasers[1]", "chasers[2]"],
+      sprites: ["ninja", "ninja-jump", "ninja-flip", "ninja-land", "shuriken"],
     },
     // The sakura storm and the pine's shower are daytime: at night the sky is the fireworks'.
     drawStep("sakura-storm", (g, f) => {
@@ -2243,8 +2387,9 @@ const extras = runCast(
           shells: [],
           volley: null,
         },
-        ninja: { next: (f.time ?? 0) + 6, ...restingNinja() },
-        ninjaPartner: restingNinja(),
+        chase: { next: (f.time ?? 0) + 6, ...restingRunner("kunoichi") },
+        chasers: [0, 1, 2].map(() => restingRunner("ninja")),
+        shuriken: { stars: [], due: 0 },
       };
     },
     // Redrawn at the quick pace while anything flies or runs across: the sakura storm by day, the
@@ -2253,10 +2398,10 @@ const extras = runCast(
       const x = f.extra;
       if (!x) return false;
       if (f.stage >= 2 && !isNight(f)) return true;
-      if (x.ninja.active || x.ninjaPartner.active || hatFlight(f, x.hat)) return true;
+      if (x.chase.active || hatFlight(f, x.hat)) return true;
       return x.fireworks.shells.some((s) => f.time < s.at + s.rise + HANABI_LIFE);
     },
-    update(f, dt) {
+    update(f) {
       // The sparrows come to their roof from the fourth watering, by day, once it is built.
       const roofed = !isNight(f) && f.stage >= 4 && sparrowRoof(f) !== null;
       for (const s of f.extra.sparrows) {
@@ -2287,7 +2432,7 @@ const extras = runCast(
           launchHanabi(f, fw, size, i * 0.3);
         });
       }
-      runNinjas(f, dt);
+      runChase(f);
     },
   },
 );
@@ -2334,11 +2479,19 @@ const SPRITES = {
     const shell = { size: "far", at: 0, rise: 1, x: 24, y: 30, from: 24, r: 6, n: 14, tone: 3, inner: -1, spin: 0 };
     drawHanabi(g, f, { shells: [shell, { ...shell, at: 0.6, x: 50, y: 34, tone: 4, r: 5 }] }, FAR);
   },
-  ninja: (g, frame) => ninjaAt(g, walk(frame, { c: frame.phase }), frame.time ?? 0),
-  "ninja-jump": (g, frame) => ninjaAt(g, walk(frame, { pose: "jump", u: 0.1, lift: 4 }), 0),
-  "ninja-flip": (g, frame) =>
-    ninjaAt(g, walk(frame, { pose: "jump", u: 0.2 + 0.6 * ((frame.phase ?? 0) % 1), lift: 12 }), 0),
-  "ninja-land": (g, frame) => ninjaAt(g, walk(frame, { pose: "land" }), 0),
+  ...Object.fromEntries(
+    ["ninja", "kunoichi"].flatMap((kind) => [
+      [kind, (g, frame) => ninjaAt(g, walk(frame, { kind, c: frame.phase }), frame.time ?? 0)],
+      [`${kind}-jump`, (g, frame) => ninjaAt(g, walk(frame, { kind, pose: "jump", u: 0.1, lift: 4 }), 0)],
+      [
+        `${kind}-flip`,
+        (g, frame) =>
+          ninjaAt(g, walk(frame, { kind, pose: "jump", u: 0.2 + 0.6 * ((frame.phase ?? 0) % 1), lift: 12 }), 0),
+      ],
+      [`${kind}-land`, (g, frame) => ninjaAt(g, walk(frame, { kind, pose: "land" }), 0)],
+    ]),
+  ),
+  shuriken: (g, frame) => drawShuriken(g, { time: (frame.phase ?? 0) / 16 }, { x: 40, y: 30, dir: 1, at: 0 }),
   "straw-hat": (g, frame) => drawHat(g, 30, 30, frame.phase ?? 0),
   "blossom-shower": (g) => {
     const f = { cols: g.cols, groundY: g.groundY, time: 1.5, theme: g.theme };
