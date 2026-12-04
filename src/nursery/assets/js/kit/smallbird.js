@@ -1,6 +1,6 @@
 // The small flyers on one build: kingfishers, Steller's jay, great hornbill, lilac-breasted roller,
 // white-tailed tropicbird, ʻiʻiwi, Atlantic puffin, mountain bluebird, cardinal, chimney swift, house
-// sparrow and barn swallow. A bird
+// sparrow, Japanese white-eye and barn swallow. A bird
 // is a set of cells (swimmer.js's Cells; u along the body, v up) filled from capsules, so a wing that
 // bends, a neck that turns or a tail that tilts stays one joined shape. Parts, back to front: far wing,
 // tail, far leg, body, neck, head, bill, crest, near leg, near wing. Four tones lit from above (back lit,
@@ -9,9 +9,10 @@
 // perched), `flyingBird` flies it, `perchedSmall` perches it and `puffinStand` is the puffins' standing
 // template. flyers.js's flyerAt places and poses them. Palettes, from the scene: cardinal,
 // swift, bluebird, jay, iiwi, sparrow and swallow are { C, H, E, K, T, b, B, l, t, p, d } (crown, head, eye, bill, tail
-// tip, tail, back, breast, wing leading edge, patch, trailing edge); kingfisher [blue, orange, bill,
-// white], hornbill [black, white, yellow, casque], roller [lilac, teal, blue, dark] with rollerDepth
-// [pale, deep, crown], tropicbird [white, black, bill, shade] and puffin [black, white, beak, tip, foot].
+// tip, tail, back, breast, wing leading edge, patch, trailing edge), whiteeye the same with W (its eye
+// ring); kingfisher [blue, orange, bill, white], hornbill [black, white, yellow, casque], roller
+// [lilac, teal, blue, dark] with rollerDepth [pale, deep, crown], tropicbird [white, black, bill,
+// shade] and puffin [black, white, beak, tip, foot].
 
 import { ease, pulse } from "./build.js";
 import { clamp, frac, lerp, mix, shadowColour, smooth } from "./pixel.js";
@@ -144,6 +145,20 @@ export const SPECIES = {
     tail: { len: 2.8, w: 1.0, drop: -0.3 },
     stand: { legs: 1.0, upright: 0.7 },
     col: (p) => ({ ...passerine(p), throat: p.l, bars: true }),
+  },
+  // The Japanese white-eye (mejiro): tiny and slim, olive green above with a yellow throat, a pale
+  // belly, a fine pointed bill and the white ring round its eye that gives it its name (W).
+  whiteeye: {
+    ...BASE,
+    label: "Japanese white-eye",
+    own: true,
+    s: 0.7,
+    body: { a: [-1.5, -0.1], b: [1.5, 0.2], r: 1.6 },
+    head: { at: [2.9, 1.0], r: 1.25 },
+    bill: { len: 1.2, r: 0.4, droop: 0.1 },
+    tail: { len: 3.0, w: 0.9, drop: -0.4 },
+    mask: true,
+    col: (p) => ({ ...passerine(p), head: p.C, throat: p.H, mask: p.W }),
   },
   // The barn swallow: the swift's long swept wings on a slimmer body, a deeply forked tail, a dark
   // steel-blue back and a pale breast under a rufous throat (H).

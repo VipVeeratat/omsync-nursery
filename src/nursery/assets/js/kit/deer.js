@@ -439,6 +439,47 @@ const WT_BUCK = {
   },
 };
 
+// The sika deer of Japan: a small deer, lower and shorter than the white-tail, with the same head
+// and white rump. The stag carries a small rack.
+const SIKA = {
+  ...WHITETAIL,
+  id: "sika",
+  len: 11,
+  top: [
+    [0, 7],
+    [1, 8],
+    [8, 8],
+    [10, 9],
+  ],
+  bottom: [
+    [0, 5],
+    [1, 4],
+    [2, 3],
+    [8, 3],
+    [10, 4],
+  ],
+  chest: [7, 9],
+  hind: { ...WHITETAIL.hind, root: [2, 5], a: 2.4, b: 2.8, w: [4, 1.4, 1] },
+  fore: { ...WHITETAIL.fore, root: [9, 4], a: 2.1, b: 2.4, foot: 9 },
+  stride: 3,
+  tail: {
+    ...WHITETAIL.tail,
+    points: [
+      [0, 7],
+      [-1, 6],
+      [-1, 4],
+    ],
+    flag: [
+      [0, 7],
+      [-1, 9],
+      [-1, 11],
+    ],
+  },
+  neck: { ...WHITETAIL.neck, base: [9, 6], w: [4, 2.5] },
+  haunch: [2, 1.8],
+};
+const SIKA_STAG = { ...SIKA, id: "sikastag", racks: WT_BUCK.racks };
+
 const RD_RACK = ["A...A....", "AA..A....", ".A..AA.A.", ".AA..AAA.", "..AAAAA..", "...AAA..."];
 const RD_COW = ["A.A", "AAA", ".A."];
 
@@ -612,7 +653,7 @@ const PRONGHORN = {
   haunch: [2.4, 2],
 };
 
-export const DEER_SPECS = { ELK, ELK_COW, WHITETAIL, WT_BUCK, RD_BULL, RD_COWDEER, PRONGHORN };
+export const DEER_SPECS = { ELK, ELK_COW, WHITETAIL, WT_BUCK, RD_BULL, RD_COWDEER, PRONGHORN, SIKA, SIKA_STAG };
 
 // ---- Tones ------------------------------------------------------------------------------------
 
@@ -766,6 +807,7 @@ const DEER_BUILD = {
   whitetail: { m: [DEER_SPECS.WT_BUCK, [-1, 14]], f: [DEER_SPECS.WHITETAIL, [-1, 14]], tones: whitetailTones },
   reindeer: { m: [DEER_SPECS.RD_BULL, [-1, 16]], f: [DEER_SPECS.RD_COWDEER, [-1, 15]], tones: reindeerTones },
   pronghorn: { m: [DEER_SPECS.PRONGHORN, [-1, 14]], f: [DEER_SPECS.PRONGHORN, [-1, 14]], tones: pronghornTones },
+  sika: { m: [DEER_SPECS.SIKA_STAG, [-1, 12]], f: [DEER_SPECS.SIKA, [-1, 12]], tones: whitetailTones },
 };
 const DEER_EASE = 0.3; // seconds a walk takes to start or stop
 const DEER_GRAZE = 0.7; // seconds the head takes to go down to the grass or come up
@@ -852,6 +894,8 @@ export const FAMILY = {
   differ: "size, antlers or horns, mane",
   members: {
     pronghorn: { spec: DEER_SPECS.PRONGHORN, realLength: 1.4 },
+    sika: { spec: DEER_SPECS.SIKA, realLength: 1.2 },
+    "sika-stag": { spec: DEER_SPECS.SIKA_STAG, realLength: 1.3 },
     deer: { spec: DEER_SPECS.WHITETAIL, realLength: 1.6 },
     "deer-buck": { spec: DEER_SPECS.WT_BUCK, realLength: 1.9 },
     "stag-cow": { spec: DEER_SPECS.RD_COWDEER, realLength: 1.7 },
@@ -862,7 +906,14 @@ export const FAMILY = {
   drivers: {
     cervidAt: {
       role: "walker",
-      member: (a) => (a.kind === "whitetail" ? "deer" : a.kind === "reindeer" ? "stag" : a.kind),
+      member: (a) =>
+        a.kind === "whitetail"
+          ? "deer"
+          : a.kind === "reindeer"
+            ? "stag"
+            : a.kind === "sika" && a.sex !== "f"
+              ? "sika-stag"
+              : a.kind,
     },
   },
 };

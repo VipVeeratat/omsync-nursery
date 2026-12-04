@@ -27,6 +27,7 @@ import { FAMILY as primate } from "./primate.js";
 import { FAMILY as reef } from "./reef.js";
 import { FAMILY as shell } from "./shell.js";
 import { FAMILY as swimmer } from "./swimmer.js";
+import { FAMILY as townsfolk } from "./townsfolk.js";
 import { FAMILY as widecanopy } from "./widecanopy.js";
 import { FAMILY as wonderland } from "./wonderland.js";
 
@@ -53,6 +54,7 @@ const ALL_FAMILIES = [
   shell,
   insect,
   wonderland,
+  townsfolk,
   soaring,
   smallFlyers,
   longneck,

@@ -10,5 +10,7 @@
   { "id": "village", "label": "Rural Village", "group": "woods" },
   { "id": "hundredacre", "label": "Hundred Acre Wood", "group": "storybook" },
   { "id": "wonderland", "label": "Wonderland", "group": "storybook" },
-  { "id": "greatbarrier", "label": "Great Barrier Reef", "group": "underwater" }
+  { "id": "greatbarrier", "label": "Great Barrier Reef", "group": "underwater" },
+  { "id": "newbrand", "label": "New Brand", "group": "coastal" },
+  { "id": "onepwano", "label": "one_p_wano", "group": "woods" }
 ]

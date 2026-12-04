@@ -72,6 +72,14 @@
   --scene-tint: #9be0ea;
   --scene-tint-dark: rgb(42 152 178);
 }
+[data-tint="newbrand"] {
+  --scene-tint: #bfe0d8;
+  --scene-tint-dark: rgb(90 150 150);
+}
+[data-tint="onepwano"] {
+  --scene-tint: #ffd6e6;
+  --scene-tint-dark: rgb(200 90 130);
+}
 
 /* Backdrops. */
 
@@ -265,4 +273,36 @@
   --landing-peach: rgb(186 112 96 / 0.16);
   --landing-blush: rgb(62 188 196 / 0.16);
   --landing-bloom: rgb(56 202 204 / 0.32);
+}
+
+[data-scene="newbrand"] {
+  --landing-green: #c4e2b0;
+  --landing-green-soft: #dcefd0;
+  --landing-peach: #fbe3c8;
+  --landing-blush: #fdeceb;
+  --landing-bloom: #d2ecc0;
+}
+
+[data-theme="dark"] [data-scene="newbrand"] {
+  --landing-green: rgb(96 160 84 / 0.4);
+  --landing-green-soft: rgb(96 160 84 / 0.2);
+  --landing-peach: rgb(206 128 84 / 0.22);
+  --landing-blush: rgb(196 96 120 / 0.14);
+  --landing-bloom: rgb(110 178 92 / 0.34);
+}
+
+[data-scene="onepwano"] {
+  --landing-green: #bfe3f5;
+  --landing-green-soft: #e3f3fb;
+  --landing-peach: #ffe3cf;
+  --landing-blush: #ffe1ec;
+  --landing-bloom: #cfe9f8;
+}
+
+[data-theme="dark"] [data-scene="onepwano"] {
+  --landing-green: rgb(110 90 190 / 0.36);
+  --landing-green-soft: rgb(90 80 170 / 0.2);
+  --landing-peach: rgb(255 170 80 / 0.18);
+  --landing-blush: rgb(220 110 200 / 0.2);
+  --landing-bloom: rgb(150 110 220 / 0.32);
 }

@@ -43,6 +43,8 @@ import hawaii from "./scenes/hawaii.js";
 import hundredacre from "./scenes/hundredacre.js";
 import iceland from "./scenes/iceland.js";
 import meadow from "./scenes/meadow.js";
+import newbrand from "./scenes/newbrand.js";
+import onepwano from "./scenes/onepwano.js";
 import rainforest from "./scenes/rainforest.js";
 import serengeti from "./scenes/serengeti.js";
 import smokies from "./scenes/smokies.js";
@@ -71,6 +73,8 @@ export const SCENES = [
   hundredacre,
   wonderland,
   greatbarrier,
+  newbrand,
+  onepwano,
 ];
 
 // Organizes scene plugins into ordered biome groups. Hosts can pass custom `groups`,

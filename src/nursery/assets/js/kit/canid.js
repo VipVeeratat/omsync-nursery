@@ -693,6 +693,49 @@ export const ARCTIC = {
   coat: (x, _dh, _depth, key) => (x >= 6 && key === "S" ? "P" : null),
 };
 
+// The tanuki (the raccoon dog of Japan): smaller and rounder than a fox, a deep round body on short
+// dark legs, small round dark ears, a dark mask over the eyes with a pale muzzle and brows, a dark
+// chest, and a short bushy tail with a dark tip.
+export const TANUKI = {
+  ...ARCTIC,
+  id: "tanuki",
+  len: 8,
+  top: [
+    [0, 5],
+    [1, 6],
+    [4, 6.5],
+    [7, 6],
+  ],
+  bottom: [
+    [0, 3],
+    [1, 2],
+    [7, 2],
+  ],
+  tail: {
+    points: [
+      [0, 4],
+      [-2, 3.5],
+      [-3, 2.5],
+    ],
+    w: 3,
+    thick: "h",
+    bush: true,
+    tip: 0.35,
+    sway: 0.5,
+  },
+  ruff: [[6.3, 5.5, 2, 2]],
+  face: { at: [6, 9], grid: ["D.D..", "PHHH.", "DeDTD", "PPP.."] },
+  howl: {
+    shut: { at: [5, 10], grid: ["...D", "..TP", "DDeP", "TTP."] },
+    open: { at: [5, 10], grid: ["...D", "..RP", "DDeP", "TTP."] },
+    mouth: [3, 0],
+    reach: 6,
+  },
+  down: { at: [7, 6], grid: ["D.D.", "PHT.", "DeDP", ".PTD"] },
+  coat: (x, _dh, _depth, key) => (key === "U" || (x >= 6 && key === "S") ? "F" : null),
+  legCoat: (_x, h, far, pal) => (h <= 2 ? (far ? pal.Z : pal.D) : null),
+};
+
 // The pups: the same build, small and round, with big ears, a short muzzle and a short tail.
 export const PUP = {
   id: "pup",
@@ -790,13 +833,14 @@ export function pounceAt(p) {
 // howl or pounce) show a pose on demand. Its palette is the scene's array under its kind (coat, dark,
 // pale, eye, tail tip) with the scene's `canid` entry beside it (the mouth, the howl's sound,
 // and dark at night), and its groundShadow.
-const CANID_SPECS = { wolf: WOLF, coyote: COYOTE, red: RED, arctic: ARCTIC };
+const CANID_SPECS = { wolf: WOLF, coyote: COYOTE, red: RED, arctic: ARCTIC, tanuki: TANUKI };
 const CANID_SHADOW_COLUMNS = {
   wolf: [-3, 16],
   yearling: [-3, 15],
   coyote: [-3, 14],
   red: [-4, 13],
   arctic: [-3, 11],
+  tanuki: [-3, 11],
   pup: [-2, 9],
 };
 const CANID_OWN = { R: "#6e2c2c", howl: "#5f6f84", dark: false };
@@ -912,6 +956,7 @@ export const FAMILY = {
   differ: "size, colour, tail",
   members: {
     "arctic-fox": { spec: ARCTIC, realLength: 0.55 },
+    tanuki: { spec: TANUKI, realLength: 0.55 },
     fox: { spec: RED, realLength: 0.65, predator: true },
     coyote: { spec: COYOTE, realLength: 0.9, predator: true },
     wolf: { spec: WOLF, realLength: 1.2, predator: true },

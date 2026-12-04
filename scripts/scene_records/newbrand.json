@@ -1,0 +1,33 @@
+{
+  "scene": "newbrand",
+  "runs": {
+    "light:240": {
+      "drawn": {
+        "plants": 108
+      },
+      "order": [],
+      "actors": {}
+    },
+    "light:90": {
+      "drawn": {
+        "plants": 108
+      },
+      "order": [],
+      "actors": {}
+    },
+    "dark:240": {
+      "drawn": {
+        "plants": 108
+      },
+      "order": [],
+      "actors": {}
+    },
+    "dark:90": {
+      "drawn": {
+        "plants": 108
+      },
+      "order": [],
+      "actors": {}
+    }
+  }
+}

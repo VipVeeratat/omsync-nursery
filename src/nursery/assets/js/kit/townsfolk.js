@@ -1,0 +1,379 @@
+// Townsfolk of old Japan, for the one_p_wano scene: original people, not characters from any show.
+// A woman in a kimono with a paper parasol, a merchant with baskets on a shoulder pole, a wandering
+// samurai under a wide straw hat, a farmer under a pointed sugegasa hat with a hoe, a child with a
+// pinwheel, and a red samurai in lacquered armour. Built like the storybook characters in
+// wonderland.js: from parts (feet, legs or robe, body, sash, arms, head, hat and what they carry),
+// lit from above, with a soft ground shadow, a
+// four-pose step with planted feet, and, when they stop, blinks, a look about and a habit of their
+// own. At night the woman and the merchant can carry glowing paper lanterns.
+//
+// A scene's palette supplies: skin, hair, kimono, obi, parasol, indigo, samurai, hakama, child,
+// straw, cloth, wood, steel and lantern (each [light, base, shade], hair and cloth two tones), and
+// glow (null by day); the red samurai also armour, kabuto ([light, base, shade]) and lacing (two).
+import { frac, rect, shadowColour, TAU } from "./pixel.js";
+
+const R = Math.round;
+
+// ---- Pixel canvas, as in wonderland.js ---------------------------------------------------------
+
+function canvas() {
+  const m = new Map();
+  const put = (x, y, c) => {
+    if (c) m.set(`${x},${y}`, [x, y, c]);
+  };
+  return { m, put };
+}
+
+// x runs forward (the way the person faces), y up from the soles of the feet.
+function flush(g, c, ox, feet, dir = 1) {
+  for (const [x, y, col] of c.m.values()) {
+    g.ctx.fillStyle = col;
+    g.ctx.fillRect(dir > 0 ? ox + x : ox - x, feet - 1 - y, 1, 1);
+  }
+}
+
+// A block lit from above: the light tone on its top row, the shade on its bottom row (when it is
+// more than two rows tall) and on its back column, the base tone between.
+function block(c, x0, y0, w, h, tones) {
+  for (let y = y0; y < y0 + h; y += 1) {
+    for (let x = x0; x < x0 + w; x += 1) {
+      const top = y === y0 + h - 1;
+      const low = y === y0 && h > 2;
+      c.put(x, y, top ? tones[0] : low || x === x0 ? tones[2] : tones[1]);
+    }
+  }
+}
+
+// A soft two-row oval under the feet, from column a to b of the person's own art.
+function walkerShadow(g, x, feet, dir, a, b) {
+  const lo = dir > 0 ? x + a : x - b;
+  const hi = dir > 0 ? x + b : x - a;
+  g.ctx.fillStyle = shadowColour(g.pal);
+  g.ctx.fillRect(lo + 1, feet, hi - lo - 1, 1);
+  g.ctx.globalAlpha = 0.55;
+  g.ctx.fillRect(lo, feet, 1, 1);
+  g.ctx.fillRect(hi, feet, 1, 1);
+  g.ctx.fillRect(lo + 2, feet + 1, hi - lo - 3, 1);
+  g.ctx.globalAlpha = 1;
+}
+
+// ---- Timing ------------------------------------------------------------------------------------
+
+const EASE = 0.35; // seconds to start or stop walking
+const blinkAt = (t, seed) => frac((t + seed) / 3.4) < 0.05;
+const lookAt = (t, seed) => (frac((t + seed) / 7) > 0.8 ? -1 : 0);
+
+// Ground covered in one stride, in px, per person: short kimono steps, a long samurai stride.
+export const TOWNSFOLK_STRIDE = { woman: 5, merchant: 6, samurai: 7, farmer: 6, child: 4, redsamurai: 7 };
+export const TOWNSFOLK_CYCLE = 0.3; // seconds a stopped person takes to finish the stride
+export const TOWNSFOLK = Object.keys(TOWNSFOLK_STRIDE);
+
+// The four drawn poses of a short leg: reaching forward, planted under the body, pushed back, and
+// lifted as it swings through. The far foot runs half a stride behind the near one.
+const STEP = [
+  [1, 0],
+  [0, 0],
+  [-1, 0],
+  [0, 1],
+];
+
+function poseOf(w, time) {
+  const walking = w.state === "walk";
+  const since = w.since == null ? 100 : time - w.since;
+  const amp = walking ? Math.min(1, since / EASE) : Math.max(0, 1 - since / EASE);
+  const idle = amp < 0.05;
+  const seed = { woman: 0.4, merchant: 1.3, samurai: 2.2, farmer: 3.1, child: 4.6, redsamurai: 5.3 }[w.kind] ?? 0;
+  const ph = w.c ?? w.phase ?? 0;
+  const q = amp > 0.15 ? Math.floor(frac(ph) * 4) : -1;
+  return {
+    amp,
+    ph,
+    t: time,
+    near: q < 0 ? [0, 0] : STEP[q],
+    far: q < 0 ? [0, 0] : STEP[(q + 2) % 4],
+    bob: q === 1 || q === 3 ? 1 : 0, // the body rises a pixel as a foot passes under it
+    blink: idle && blinkAt(time, seed),
+    look: idle ? lookAt(time, seed) : 0,
+    habit: idle && since > 1.5 && frac((since + seed) / 6) < 0.4,
+  };
+}
+
+// ---- Parts ---------------------------------------------------------------------------------------
+
+// Two feet and the leg above each, up to `hem`: the far one in the darker tone.
+function feet(c, p, x, hem, leg, sole) {
+  for (const [[dx, lift], nearSide] of [
+    [p.far, false],
+    [p.near, true],
+  ]) {
+    const fx = x + dx + (nearSide ? 1 : 0);
+    const col = nearSide ? leg[1] : (leg[2] ?? leg[1]);
+    for (let y = lift + 1; y < hem; y += 1) c.put(fx, y, col);
+    c.put(fx, lift, sole);
+    c.put(fx + 1, lift, sole);
+  }
+}
+
+// A head: skin lit from above, an eye that blinks, hair at the back and on top.
+function head(c, K, p, x, y, h = 3) {
+  const lx = p.look;
+  block(c, x + lx, y, 3, h, K.skin);
+  c.put(x + 2 + lx, y + 1, p.blink ? K.skin[2] : K.hair[1]);
+  for (let dy = 0; dy < h; dy += 1) c.put(x - 1 + lx, y + dy, K.hair[1]);
+  c.put(x + lx, y + h - 1, K.hair[0]);
+  c.put(x + 1 + lx, y + h - 1, K.hair[0]);
+}
+
+// A paper lantern on a short stick held forward from (hx, hy).
+function lantern(c, K, hx, hy, sway) {
+  c.put(hx + 1, hy + 1, K.wood[2]);
+  c.put(hx + 2, hy + 1, K.wood[2]);
+  const lx = hx + 2 + sway;
+  c.put(lx, hy, K.wood[2]);
+  for (let y = hy - 3; y < hy; y += 1) {
+    c.put(lx, y, y === hy - 1 ? K.lantern[2] : K.lantern[0]);
+    c.put(lx + 1, y, y === hy - 1 ? K.lantern[2] : K.lantern[1]);
+  }
+  c.put(lx, hy - 4, K.lantern[2]);
+  c.put(lx + 1, hy - 4, K.lantern[2]);
+}
+
+// ---- The five people -----------------------------------------------------------------------------
+
+// The woman: geta and white tabi under a long kimono, a gold obi with its bow at her back, hair up
+// in a bun with a pin, and a paper parasol, or at night a lantern.
+function drawWoman(c, K, p, night) {
+  const b = p.bob;
+  feet(c, p, 2, 1 + b, K.cloth, K.wood[1]);
+  block(c, 2, 1 + b, 5, 7, K.kimono);
+  block(c, 1, 4 + b, 6, 2, K.obi);
+  c.put(0, 4 + b, K.obi[1]);
+  c.put(0, 5 + b, K.obi[0]);
+  c.put(1, 6 + b, K.obi[1]);
+  c.put(5, 5 + b, K.kimono[2]); // the front sleeve
+  c.put(5, 4 + b, K.kimono[2]);
+  c.put(6, 5 + b, K.skin[1]); // the hand
+  head(c, K, p, 3, 8 + b);
+  c.put(2, 11 + b, K.hair[0]);
+  c.put(3, 11 + b, K.hair[0]);
+  c.put(4, 11 + b, K.obi[0]); // the hair pin
+  if (night) {
+    lantern(c, K, 6, 5 + b, R(Math.sin(p.t * 2) * 0.4));
+    return;
+  }
+  // The parasol: its handle in her hand, its canopy over her head; ribs turn when she twirls it.
+  for (let y = 6 + b; y < 12 + b; y += 1) c.put(7, y, K.wood[1]);
+  const turn = p.habit ? Math.floor(p.t * 4) % 3 : 0;
+  for (let x = 1; x <= 13; x += 1) c.put(x, 12 + b, (x + turn) % 3 === 0 ? K.parasol[2] : K.parasol[1]);
+  for (let x = 3; x <= 11; x += 1) c.put(x, 13 + b, K.parasol[1]);
+  for (let x = 5; x <= 9; x += 1) c.put(x, 14 + b, K.parasol[0]);
+  c.put(7, 15 + b, K.parasol[2]);
+}
+
+// The merchant: straw sandals, bare legs, an indigo kimono to the knee with a dark belt, a white
+// headband, and a pole on his shoulder with a basket of goods at each end. At night the front
+// basket is a lantern.
+function drawMerchant(c, K, p, night) {
+  const b = p.bob;
+  feet(c, p, 3, 3 + b, K.skin, K.straw[2]);
+  block(c, 2, 3 + b, 5, 6, K.indigo);
+  for (let x = 2; x < 7; x += 1) c.put(x, 5 + b, K.wood[2]);
+  c.put(6, 7 + b, K.skin[1]); // the hand on the pole
+  head(c, K, p, 3, 9 + b);
+  c.put(2, 10 + b, K.cloth[0]); // the headband's knot
+  for (let x = 3; x < 6; x += 1) c.put(x + p.look, 11 + b, K.cloth[0]);
+  // The pole and the baskets, which swing against the step.
+  const swing = p.amp > 0.15 ? R(Math.sin(p.ph * TAU) * 0.6) : p.habit ? R(Math.sin(p.t * 3)) : 0;
+  for (let x = -6; x <= 14; x += 1) c.put(x, 9 + b, K.wood[0]);
+  for (const [end, front] of [
+    [-6, false],
+    [14, true],
+  ]) {
+    c.put(end, 8 + b, K.straw[2]);
+    c.put(end, 7 + b, K.straw[2]);
+    if (front && night) {
+      for (let y = 3; y < 6; y += 1) {
+        c.put(end - 1 + swing, y + b, y === 3 ? K.lantern[2] : K.lantern[0]);
+        c.put(end + swing, y + b, y === 3 ? K.lantern[2] : K.lantern[1]);
+      }
+      c.put(end + swing, 6 + b, K.lantern[2]);
+      continue;
+    }
+    block(c, end - 2 + swing, 3 + b, 4, 4, K.straw);
+    c.put(end - 1 + swing, 7 + b, K.indigo[1]); // the goods: a bolt of cloth
+    c.put(end + swing, 7 + b, K.child[1]); // and a red pot
+  }
+}
+
+// The wandering samurai: wide grey hakama over his feet, a dark kimono, two swords at his hip with
+// their hilts forward, and a wide straw hat that hides his eyes. He tips it when he stops.
+function drawSamurai(c, K, p) {
+  const b = p.bob;
+  const fn = p.near[0];
+  const ff = p.far[0];
+  feet(c, p, 3, 1 + b, K.hakama, K.wood[2]);
+  for (let y = 1 + b; y < 6 + b; y += 1) {
+    const lo = Math.min(2, 2 + ff) - (y < 3 + b ? 1 : 0);
+    const hi = Math.max(6, 5 + fn) + (y < 3 + b ? 1 : 0);
+    for (let x = lo; x <= hi; x += 1) {
+      const pleat = (x - lo) % 2 === 1 && y < 4 + b;
+      c.put(x, y, y === 5 + b ? K.hakama[0] : pleat || x === lo ? K.hakama[2] : K.hakama[1]);
+    }
+  }
+  block(c, 2, 6 + b, 5, 3, K.samurai);
+  // Two swords: dark scabbards sweeping back, wrapped hilts forward.
+  for (let x = -3; x <= 2; x += 1) c.put(x, 6 + b - (x < -1 ? 1 : 0), K.samurai[2]);
+  for (let x = -2; x <= 2; x += 1) c.put(x, 7 + b - (x < 0 ? 1 : 0), K.samurai[2]);
+  c.put(3, 7 + b, K.steel[1]);
+  c.put(4, 7 + b, K.cloth[1]);
+  c.put(5, 7 + b, K.cloth[0]);
+  c.put(6, 6 + b, K.skin[1]); // the hand resting on the hilt
+  head(c, K, p, 3, 9 + b, 2);
+  const hy = 11 + b + (p.habit ? 1 : 0); // the hat, lifted a pixel when he tips it
+  for (let x = -1; x <= 9; x += 1) c.put(x, hy, K.straw[2]);
+  for (let x = 0; x <= 8; x += 1) c.put(x, hy + 1, K.straw[1]);
+  for (let x = 2; x <= 6; x += 1) c.put(x, hy + 2, K.straw[0]);
+  for (let x = 3; x <= 5; x += 1) c.put(x, hy + 3, K.straw[0]);
+}
+
+// The red samurai: a warrior in red lacquered armour. Iron shin guards, a skirt of red plates laced
+// in gold, a red cuirass with a gold lacing row, broad red shoulder guards, a long sword at the hip
+// with his gauntlet on its hilt, and a dark iron helmet with a flared neck guard and a small gold
+// crest. Standing still he looks about, and now and then grips the hilt and lifts it a little.
+function drawRedSamurai(c, K, p) {
+  const b = p.bob;
+  const [lit, red, deep] = K.armour;
+  feet(c, p, 3, 2 + b, K.kabuto, K.kabuto[2]);
+  // The plated skirt, laced in gold every other row.
+  for (let y = 2 + b; y < 6 + b; y += 1) {
+    const lo = 2 - (y < 4 + b ? 1 : 0);
+    const hi = 6 + (y < 4 + b ? 1 : 0);
+    for (let x = lo; x <= hi; x += 1) {
+      const lace = (y - b) % 2 === 0 && x % 2 === 0;
+      c.put(x, y, lace ? K.lacing[1] : x === lo ? deep : y === 5 + b ? lit : red);
+    }
+  }
+  // The cuirass, its gold lacing row, and the sword sweeping back from the hip.
+  block(c, 2, 6 + b, 5, 3, K.armour);
+  for (let x = 2; x <= 6; x += 2) c.put(x, 7 + b, K.lacing[0]);
+  for (let x = -3; x <= 2; x += 1) c.put(x, 5 + b - (x < -1 ? 1 : 0), K.kabuto[2]);
+  c.put(3, 6 + b, K.cloth[1]);
+  c.put(4, 6 + b, K.steel[1]);
+  const grip = p.habit ? 1 : 0;
+  c.put(5, 6 + b + grip, K.cloth[0]);
+  c.put(6, 6 + b + grip, K.kabuto[1]); // the gauntlet on the hilt
+  // Broad shoulder guards hanging over the upper arms.
+  for (let x = 1; x <= 7; x += 1) c.put(x, 9 + b, x === 1 || x === 7 ? deep : lit);
+  c.put(1, 8 + b, deep);
+  c.put(7, 8 + b, red);
+  c.put(7, 7 + b, deep);
+  head(c, K, p, 3, 10 + b, 2);
+  // The helmet: an iron bowl, a neck guard flaring out behind, and a small gold crest.
+  const lx = p.look;
+  for (let x = 2; x <= 6; x += 1) c.put(x + lx, 12 + b, K.kabuto[1]);
+  for (let x = 3; x <= 5; x += 1) c.put(x + lx, 13 + b, K.kabuto[0]);
+  c.put(1 + lx, 11 + b, red);
+  c.put(1 + lx, 12 + b, deep);
+  c.put(0 + lx, 11 + b, deep);
+  c.put(3 + lx, 14 + b, K.lacing[0]);
+  c.put(5 + lx, 14 + b, K.lacing[0]);
+  c.put(4 + lx, 13 + b, K.lacing[1]);
+}
+
+// The farmer: bare shins and straw sandals, white trousers rolled to the knee, a short indigo
+// jacket with a straw belt, a pointed sugegasa hat and a hoe over his shoulder.
+function drawFarmer(c, K, p) {
+  const b = p.bob;
+  feet(c, p, 3, 2 + b, K.skin, K.straw[2]);
+  block(c, 2, 2 + b, 5, 2, K.cloth);
+  block(c, 2, 4 + b, 5, 5, K.indigo);
+  for (let x = 2; x < 7; x += 1) c.put(x, 5 + b, K.straw[1]);
+  head(c, K, p, 3, 9 + b, 2);
+  // The hoe: its handle from his hand over his shoulder, the blade hanging behind.
+  for (let i = 0; i < 7; i += 1) c.put(6 - i, 6 + i + b, K.wood[1]);
+  c.put(-1, 12 + b, K.steel[0]);
+  c.put(-1, 11 + b, K.steel[1]);
+  c.put(-1, 10 + b, K.steel[1]);
+  c.put(6, 6 + b, K.skin[1]); // the hand on the handle
+  if (p.habit) c.put(5, 10 + b, K.skin[1]); // the other hand, wiping his brow
+  const hy = 11 + b; // the sugegasa: a steep cone with a peak
+  for (let dy = 0; dy < 5; dy += 1) {
+    for (let x = dy; x <= 8 - dy; x += 1) c.put(x, hy + dy, dy === 0 ? K.straw[2] : x < 4 ? K.straw[0] : K.straw[1]);
+  }
+}
+
+// The child: small geta, a red kimono with white dots and a gold sash, a black bob, and a pinwheel
+// on a stick whose four blades turn in the wind.
+function drawChild(c, K, p) {
+  const b = p.bob;
+  feet(c, p, 2, 1 + b, K.cloth, K.wood[1]);
+  block(c, 2, 1 + b, 4, 4, K.child);
+  c.put(3, 2 + b, K.cloth[0]);
+  c.put(5, 4 + b, K.cloth[0]);
+  for (let x = 2; x < 6; x += 1) c.put(x, 3 + b, K.obi[0]);
+  head(c, K, p, 3, 5 + b, 3);
+  c.put(2, 7 + b, K.hair[0]);
+  c.put(3, 8 + b, K.hair[0]);
+  c.put(4, 8 + b, K.hair[0]);
+  for (let y = 3 + b; y < 9 + b; y += 1) c.put(6, y, K.wood[1]);
+  c.put(6, 3 + b, K.skin[1]);
+  const spin = Math.floor(p.t * (p.amp > 0.15 || p.habit ? 8 : 2)) % 2;
+  const arms = spin
+    ? [
+        [-1, -1],
+        [1, -1],
+        [-1, 1],
+        [1, 1],
+      ]
+    : [
+        [0, -1],
+        [1, 0],
+        [0, 1],
+        [-1, 0],
+      ];
+  c.put(6, 10 + b, K.obi[0]);
+  arms.forEach(([dx, dy], i) => {
+    c.put(6 + dx, 10 + b + dy, i % 2 ? K.parasol[1] : K.indigo[0]);
+  });
+}
+
+const DRAW = {
+  woman: drawWoman,
+  merchant: drawMerchant,
+  samurai: drawSamurai,
+  farmer: drawFarmer,
+  child: drawChild,
+  redsamurai: drawRedSamurai,
+};
+const SPAN = { woman: [0, 8], merchant: [-2, 9], samurai: [-1, 8], farmer: [0, 8], child: [1, 7], redsamurai: [-1, 8] };
+
+// Draws person w ({ kind, x, dir, state, since, c, lantern }) standing on the ground, seven rows
+// into the soil like the other walkers. `lantern` gives the woman or the merchant a lantern.
+export function townsfolkAt(g, w, time = g.time ?? 0) {
+  if (g.trace) return g.trace.draw(townsfolkAt, g, w, time);
+  const x = R(w.x);
+  const ground = w.y ?? g.groundY + 7;
+  const dir = w.dir ?? 1;
+  const p = poseOf(w, time);
+  const [a, b] = SPAN[w.kind];
+  walkerShadow(g, x, ground, dir, a, b);
+  const c = canvas();
+  DRAW[w.kind](c, g.pal, p, w.lantern);
+  flush(g, c, x, ground, dir);
+  if (w.lantern && g.pal.glow && (w.kind === "woman" || w.kind === "merchant")) {
+    const lx = x + dir * (w.kind === "merchant" ? 14 : 8);
+    g.ctx.globalAlpha = 0.28;
+    rect(g, g.pal.glow, lx - 2, ground - 8, 5, 7);
+    g.ctx.globalAlpha = 1;
+  }
+}
+
+export const FAMILY = {
+  id: "townsfolk",
+  title: "Townsfolk",
+  group: "Animals",
+  differ: "clothes, hat, what they carry, adult or child",
+  drivers: {
+    townsfolkAt: { family: "townsfolk", role: "walker", member: (w) => w.kind },
+  },
+};

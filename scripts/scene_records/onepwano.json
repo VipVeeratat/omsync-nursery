@@ -1,0 +1,996 @@
+{
+  "scene": "onepwano",
+  "runs": {
+    "light:240": {
+      "drawn": {
+        "front:canidAt": 72,
+        "front:cervidAt": 84,
+        "front:flyerAt": 55,
+        "front:macaqueAt": 96,
+        "front:step:blossom-shower": 108,
+        "front:step:lanterns": 108,
+        "front:step:sakura-storm": 108,
+        "front:step:sparrows": 108,
+        "front:step:straw-hat": 108,
+        "front:townsfolkAt": 84,
+        "plants": 108
+      },
+      "order": [
+        "front:canidAt < front:flyerAt",
+        "front:canidAt < front:step:blossom-shower",
+        "front:canidAt < front:step:lanterns",
+        "front:canidAt < front:step:sakura-storm",
+        "front:canidAt < front:step:sparrows",
+        "front:canidAt < front:step:straw-hat",
+        "front:canidAt < front:townsfolkAt",
+        "front:cervidAt < front:canidAt",
+        "front:cervidAt < front:flyerAt",
+        "front:cervidAt < front:step:blossom-shower",
+        "front:cervidAt < front:step:lanterns",
+        "front:cervidAt < front:step:sakura-storm",
+        "front:cervidAt < front:step:sparrows",
+        "front:cervidAt < front:step:straw-hat",
+        "front:cervidAt < front:townsfolkAt",
+        "front:flyerAt < front:step:blossom-shower",
+        "front:flyerAt < front:step:lanterns",
+        "front:flyerAt < front:step:sakura-storm",
+        "front:flyerAt < front:step:sparrows",
+        "front:flyerAt < front:step:straw-hat",
+        "front:flyerAt < front:townsfolkAt",
+        "front:macaqueAt < front:canidAt",
+        "front:macaqueAt < front:cervidAt",
+        "front:macaqueAt < front:flyerAt",
+        "front:macaqueAt < front:step:blossom-shower",
+        "front:macaqueAt < front:step:lanterns",
+        "front:macaqueAt < front:step:sakura-storm",
+        "front:macaqueAt < front:step:sparrows",
+        "front:macaqueAt < front:step:straw-hat",
+        "front:macaqueAt < front:townsfolkAt",
+        "front:step:blossom-shower < front:step:lanterns",
+        "front:step:blossom-shower < front:step:straw-hat",
+        "front:step:lanterns < front:step:straw-hat",
+        "front:step:sakura-storm < front:step:blossom-shower",
+        "front:step:sakura-storm < front:step:lanterns",
+        "front:step:sakura-storm < front:step:straw-hat",
+        "front:step:sparrows < front:step:blossom-shower",
+        "front:step:sparrows < front:step:lanterns",
+        "front:step:sparrows < front:step:sakura-storm",
+        "front:step:sparrows < front:step:straw-hat",
+        "front:step:sparrows < front:townsfolkAt",
+        "front:townsfolkAt < front:step:blossom-shower",
+        "front:townsfolkAt < front:step:lanterns",
+        "front:townsfolkAt < front:step:sakura-storm",
+        "front:townsfolkAt < front:step:straw-hat",
+        "plants < front:canidAt",
+        "plants < front:cervidAt",
+        "plants < front:flyerAt",
+        "plants < front:macaqueAt",
+        "plants < front:step:blossom-shower",
+        "plants < front:step:lanterns",
+        "plants < front:step:sakura-storm",
+        "plants < front:step:sparrows",
+        "plants < front:step:straw-hat",
+        "plants < front:townsfolkAt"
+      ],
+      "actors": {
+        "macaque": {
+          "firstStage": 1,
+          "activeSteps": 96,
+          "xRange": [
+            198,
+            250
+          ],
+          "speed": 8,
+          "poses": [
+            "sit",
+            "walk"
+          ]
+        },
+        "sika": {
+          "firstStage": 2,
+          "activeSteps": 84,
+          "xRange": [
+            -10.5,
+            28.5
+          ],
+          "speed": 6,
+          "poses": [
+            "sit",
+            "walk"
+          ]
+        },
+        "sika-doe": {
+          "firstStage": 2,
+          "activeSteps": 84,
+          "xRange": [
+            -25.4,
+            35.9
+          ],
+          "speed": 4.7,
+          "poses": [
+            "sit",
+            "walk"
+          ]
+        },
+        "fox": {
+          "firstStage": 3,
+          "activeSteps": 72,
+          "xRange": [
+            141.8,
+            249.3
+          ],
+          "speed": 10.8,
+          "poses": [
+            "lie",
+            "sit",
+            "walk"
+          ]
+        },
+        "tanuki": {
+          "firstStage": 2,
+          "activeSteps": 84,
+          "xRange": [
+            -12,
+            -12
+          ],
+          "poses": [
+            "walk"
+          ]
+        },
+        "owl": {
+          "firstStage": null,
+          "activeSteps": 0
+        },
+        "whiteeye": {
+          "firstStage": 2,
+          "activeSteps": 55,
+          "xRange": [
+            -12,
+            252
+          ],
+          "yRange": [
+            52.1,
+            71.2
+          ],
+          "speed": 26,
+          "poses": [
+            "fly"
+          ]
+        },
+        "swallow": {
+          "firstStage": 3,
+          "activeSteps": 35,
+          "xRange": [
+            -12,
+            264
+          ],
+          "yRange": [
+            76.5,
+            85.7
+          ],
+          "speed": 46,
+          "poses": [
+            "fly"
+          ]
+        },
+        "sparrows[0]": {
+          "firstStage": 4,
+          "activeSteps": 60,
+          "xRange": [
+            0,
+            0
+          ],
+          "yRange": [
+            0,
+            0
+          ]
+        },
+        "sparrows[1]": {
+          "firstStage": 4,
+          "activeSteps": 60,
+          "xRange": [
+            0,
+            0
+          ],
+          "yRange": [
+            0,
+            0
+          ]
+        },
+        "child": {
+          "firstStage": 2,
+          "activeSteps": 84,
+          "xRange": [
+            122,
+            249.5
+          ],
+          "speed": 10,
+          "poses": [
+            "sit",
+            "walk"
+          ]
+        },
+        "woman": {
+          "firstStage": 3,
+          "activeSteps": 72,
+          "xRange": [
+            193.5,
+            250.5
+          ],
+          "speed": 6,
+          "poses": [
+            "sit",
+            "walk"
+          ]
+        },
+        "farmer": {
+          "firstStage": 4,
+          "activeSteps": 60,
+          "xRange": [
+            197.8,
+            250.3
+          ],
+          "speed": 7,
+          "poses": [
+            "sit",
+            "walk"
+          ]
+        },
+        "merchant": {
+          "firstStage": 5,
+          "activeSteps": 48,
+          "xRange": [
+            190,
+            250
+          ],
+          "speed": 8,
+          "poses": [
+            "sit",
+            "walk"
+          ]
+        },
+        "samurai": {
+          "firstStage": 6,
+          "activeSteps": 36,
+          "xRange": [
+            -9.7,
+            15
+          ],
+          "speed": 9,
+          "poses": [
+            "sit",
+            "walk"
+          ]
+        },
+        "redsamurai": {
+          "firstStage": 7,
+          "activeSteps": 24,
+          "xRange": [
+            -10.2,
+            9
+          ],
+          "speed": 7,
+          "poses": [
+            "sit",
+            "walk"
+          ]
+        },
+        "woman-2": {
+          "firstStage": 7,
+          "activeSteps": 24,
+          "xRange": [
+            237,
+            250.8
+          ],
+          "speed": 5,
+          "poses": [
+            "sit",
+            "walk"
+          ]
+        },
+        "child-2": {
+          "firstStage": 7,
+          "activeSteps": 24,
+          "xRange": [
+            -9.2,
+            23.8
+          ],
+          "speed": 11,
+          "poses": [
+            "sit",
+            "walk"
+          ]
+        },
+        "merchant-2": {
+          "firstStage": 8,
+          "activeSteps": 12,
+          "xRange": [
+            -10.2,
+            9
+          ],
+          "speed": 7,
+          "poses": [
+            "sit",
+            "walk"
+          ]
+        },
+        "farmer-2": {
+          "firstStage": 8,
+          "activeSteps": 12,
+          "xRange": [
+            -10.5,
+            6
+          ],
+          "speed": 6,
+          "poses": [
+            "sit",
+            "walk"
+          ]
+        }
+      }
+    },
+    "light:90": {
+      "drawn": {
+        "front:cervidAt": 84,
+        "front:flyerAt": 50,
+        "front:macaqueAt": 96,
+        "front:step:blossom-shower": 108,
+        "front:step:lanterns": 108,
+        "front:step:sakura-storm": 108,
+        "front:step:sparrows": 108,
+        "front:step:straw-hat": 108,
+        "front:townsfolkAt": 84,
+        "plants": 108
+      },
+      "order": [
+        "front:cervidAt < front:flyerAt",
+        "front:cervidAt < front:step:blossom-shower",
+        "front:cervidAt < front:step:lanterns",
+        "front:cervidAt < front:step:sakura-storm",
+        "front:cervidAt < front:step:sparrows",
+        "front:cervidAt < front:step:straw-hat",
+        "front:cervidAt < front:townsfolkAt",
+        "front:flyerAt < front:step:blossom-shower",
+        "front:flyerAt < front:step:lanterns",
+        "front:flyerAt < front:step:sakura-storm",
+        "front:flyerAt < front:step:sparrows",
+        "front:flyerAt < front:step:straw-hat",
+        "front:flyerAt < front:townsfolkAt",
+        "front:macaqueAt < front:cervidAt",
+        "front:macaqueAt < front:flyerAt",
+        "front:macaqueAt < front:step:blossom-shower",
+        "front:macaqueAt < front:step:lanterns",
+        "front:macaqueAt < front:step:sakura-storm",
+        "front:macaqueAt < front:step:sparrows",
+        "front:macaqueAt < front:step:straw-hat",
+        "front:macaqueAt < front:townsfolkAt",
+        "front:step:blossom-shower < front:step:lanterns",
+        "front:step:blossom-shower < front:step:straw-hat",
+        "front:step:lanterns < front:step:straw-hat",
+        "front:step:sakura-storm < front:step:blossom-shower",
+        "front:step:sakura-storm < front:step:lanterns",
+        "front:step:sakura-storm < front:step:straw-hat",
+        "front:step:sparrows < front:step:blossom-shower",
+        "front:step:sparrows < front:step:lanterns",
+        "front:step:sparrows < front:step:sakura-storm",
+        "front:step:sparrows < front:step:straw-hat",
+        "front:step:sparrows < front:townsfolkAt",
+        "front:townsfolkAt < front:step:blossom-shower",
+        "front:townsfolkAt < front:step:lanterns",
+        "front:townsfolkAt < front:step:sakura-storm",
+        "front:townsfolkAt < front:step:straw-hat",
+        "plants < front:cervidAt",
+        "plants < front:flyerAt",
+        "plants < front:macaqueAt",
+        "plants < front:step:blossom-shower",
+        "plants < front:step:lanterns",
+        "plants < front:step:sakura-storm",
+        "plants < front:step:sparrows",
+        "plants < front:step:straw-hat",
+        "plants < front:townsfolkAt"
+      ],
+      "actors": {
+        "macaque": {
+          "firstStage": 1,
+          "activeSteps": 96,
+          "xRange": [
+            48,
+            100
+          ],
+          "speed": 8,
+          "poses": [
+            "sit",
+            "walk"
+          ]
+        },
+        "sika": {
+          "firstStage": 2,
+          "activeSteps": 84,
+          "xRange": [
+            -10.5,
+            28.5
+          ],
+          "speed": 6,
+          "poses": [
+            "sit",
+            "walk"
+          ]
+        },
+        "sika-doe": {
+          "firstStage": null,
+          "activeSteps": 0
+        },
+        "fox": {
+          "firstStage": null,
+          "activeSteps": 0
+        },
+        "tanuki": {
+          "firstStage": 2,
+          "activeSteps": 84,
+          "xRange": [
+            -12,
+            -12
+          ],
+          "poses": [
+            "walk"
+          ]
+        },
+        "owl": {
+          "firstStage": null,
+          "activeSteps": 0
+        },
+        "whiteeye": {
+          "firstStage": 2,
+          "activeSteps": 36,
+          "xRange": [
+            -12,
+            102
+          ],
+          "yRange": [
+            52.1,
+            71.2
+          ],
+          "speed": 26,
+          "poses": [
+            "fly"
+          ]
+        },
+        "swallow": {
+          "firstStage": 3,
+          "activeSteps": 24,
+          "xRange": [
+            -24.5,
+            114.5
+          ],
+          "yRange": [
+            76.5,
+            85.7
+          ],
+          "speed": 46,
+          "poses": [
+            "fly"
+          ]
+        },
+        "sparrows[0]": {
+          "firstStage": null,
+          "activeSteps": 0
+        },
+        "sparrows[1]": {
+          "firstStage": null,
+          "activeSteps": 0
+        },
+        "child": {
+          "firstStage": 2,
+          "activeSteps": 84,
+          "xRange": [
+            2,
+            99.5
+          ],
+          "speed": 10,
+          "poses": [
+            "sit",
+            "walk"
+          ]
+        },
+        "woman": {
+          "firstStage": 3,
+          "activeSteps": 72,
+          "xRange": [
+            43.5,
+            100.5
+          ],
+          "speed": 6,
+          "poses": [
+            "sit",
+            "walk"
+          ]
+        },
+        "farmer": {
+          "firstStage": null,
+          "activeSteps": 0
+        },
+        "merchant": {
+          "firstStage": null,
+          "activeSteps": 0
+        },
+        "samurai": {
+          "firstStage": null,
+          "activeSteps": 0
+        },
+        "redsamurai": {
+          "firstStage": null,
+          "activeSteps": 0
+        },
+        "woman-2": {
+          "firstStage": null,
+          "activeSteps": 0
+        },
+        "child-2": {
+          "firstStage": null,
+          "activeSteps": 0
+        },
+        "merchant-2": {
+          "firstStage": null,
+          "activeSteps": 0
+        },
+        "farmer-2": {
+          "firstStage": null,
+          "activeSteps": 0
+        }
+      }
+    },
+    "dark:240": {
+      "drawn": {
+        "front:canidAt": 84,
+        "front:owlFlyAt": 72,
+        "front:step:blossom-shower": 108,
+        "front:step:lanterns": 108,
+        "front:step:sakura-storm": 108,
+        "front:step:sparrows": 108,
+        "front:step:straw-hat": 108,
+        "front:townsfolkAt": 72,
+        "plants": 108
+      },
+      "order": [
+        "front:canidAt < front:owlFlyAt",
+        "front:canidAt < front:step:blossom-shower",
+        "front:canidAt < front:step:lanterns",
+        "front:canidAt < front:step:sakura-storm",
+        "front:canidAt < front:step:sparrows",
+        "front:canidAt < front:step:straw-hat",
+        "front:canidAt < front:townsfolkAt",
+        "front:owlFlyAt < front:step:blossom-shower",
+        "front:owlFlyAt < front:step:lanterns",
+        "front:owlFlyAt < front:step:sakura-storm",
+        "front:owlFlyAt < front:step:sparrows",
+        "front:owlFlyAt < front:step:straw-hat",
+        "front:owlFlyAt < front:townsfolkAt",
+        "front:step:blossom-shower < front:step:lanterns",
+        "front:step:blossom-shower < front:step:straw-hat",
+        "front:step:lanterns < front:step:straw-hat",
+        "front:step:sakura-storm < front:step:blossom-shower",
+        "front:step:sakura-storm < front:step:lanterns",
+        "front:step:sakura-storm < front:step:straw-hat",
+        "front:step:sparrows < front:step:blossom-shower",
+        "front:step:sparrows < front:step:lanterns",
+        "front:step:sparrows < front:step:sakura-storm",
+        "front:step:sparrows < front:step:straw-hat",
+        "front:step:sparrows < front:townsfolkAt",
+        "front:townsfolkAt < front:step:blossom-shower",
+        "front:townsfolkAt < front:step:lanterns",
+        "front:townsfolkAt < front:step:sakura-storm",
+        "front:townsfolkAt < front:step:straw-hat",
+        "plants < front:canidAt",
+        "plants < front:owlFlyAt",
+        "plants < front:step:blossom-shower",
+        "plants < front:step:lanterns",
+        "plants < front:step:sakura-storm",
+        "plants < front:step:sparrows",
+        "plants < front:step:straw-hat",
+        "plants < front:townsfolkAt"
+      ],
+      "actors": {
+        "macaque": {
+          "firstStage": 1,
+          "activeSteps": 96,
+          "xRange": [
+            252,
+            252
+          ],
+          "poses": [
+            "walk"
+          ]
+        },
+        "sika": {
+          "firstStage": 2,
+          "activeSteps": 84,
+          "xRange": [
+            -12,
+            -12
+          ],
+          "poses": [
+            "walk"
+          ]
+        },
+        "sika-doe": {
+          "firstStage": 2,
+          "activeSteps": 84,
+          "xRange": [
+            -26,
+            -26
+          ],
+          "poses": [
+            "walk"
+          ]
+        },
+        "fox": {
+          "firstStage": 3,
+          "activeSteps": 72,
+          "xRange": [
+            141.8,
+            249.3
+          ],
+          "speed": 10.8,
+          "poses": [
+            "lie",
+            "sit",
+            "walk"
+          ]
+        },
+        "tanuki": {
+          "firstStage": 2,
+          "activeSteps": 84,
+          "xRange": [
+            -10.5,
+            45
+          ],
+          "speed": 6,
+          "poses": [
+            "lie",
+            "sit",
+            "walk"
+          ]
+        },
+        "owl": {
+          "firstStage": 3,
+          "activeSteps": 72,
+          "xRange": [
+            22.6,
+            252
+          ],
+          "yRange": [
+            42.3,
+            57.5
+          ],
+          "speed": 12.9,
+          "poses": [
+            "fly"
+          ]
+        },
+        "whiteeye": {
+          "firstStage": null,
+          "activeSteps": 0
+        },
+        "swallow": {
+          "firstStage": null,
+          "activeSteps": 0
+        },
+        "sparrows[0]": {
+          "firstStage": null,
+          "activeSteps": 0
+        },
+        "sparrows[1]": {
+          "firstStage": null,
+          "activeSteps": 0
+        },
+        "child": {
+          "firstStage": 2,
+          "activeSteps": 84,
+          "xRange": [
+            252,
+            252
+          ],
+          "poses": [
+            "walk"
+          ]
+        },
+        "woman": {
+          "firstStage": 3,
+          "activeSteps": 72,
+          "xRange": [
+            193.5,
+            250.5
+          ],
+          "speed": 6,
+          "poses": [
+            "sit",
+            "walk"
+          ]
+        },
+        "farmer": {
+          "firstStage": 4,
+          "activeSteps": 60,
+          "xRange": [
+            252,
+            252
+          ],
+          "poses": [
+            "walk"
+          ]
+        },
+        "merchant": {
+          "firstStage": 5,
+          "activeSteps": 48,
+          "xRange": [
+            190,
+            250
+          ],
+          "speed": 8,
+          "poses": [
+            "sit",
+            "walk"
+          ]
+        },
+        "samurai": {
+          "firstStage": 6,
+          "activeSteps": 36,
+          "xRange": [
+            -9.7,
+            15
+          ],
+          "speed": 9,
+          "poses": [
+            "sit",
+            "walk"
+          ]
+        },
+        "redsamurai": {
+          "firstStage": 7,
+          "activeSteps": 24,
+          "xRange": [
+            -10.2,
+            9
+          ],
+          "speed": 7,
+          "poses": [
+            "sit",
+            "walk"
+          ]
+        },
+        "woman-2": {
+          "firstStage": 7,
+          "activeSteps": 24,
+          "xRange": [
+            237,
+            250.8
+          ],
+          "speed": 5,
+          "poses": [
+            "sit",
+            "walk"
+          ]
+        },
+        "child-2": {
+          "firstStage": 7,
+          "activeSteps": 24,
+          "xRange": [
+            -12,
+            -12
+          ],
+          "poses": [
+            "walk"
+          ]
+        },
+        "merchant-2": {
+          "firstStage": 8,
+          "activeSteps": 12,
+          "xRange": [
+            -10.2,
+            9
+          ],
+          "speed": 7,
+          "poses": [
+            "sit",
+            "walk"
+          ]
+        },
+        "farmer-2": {
+          "firstStage": 8,
+          "activeSteps": 12,
+          "xRange": [
+            -12,
+            -12
+          ],
+          "poses": [
+            "walk"
+          ]
+        }
+      }
+    },
+    "dark:90": {
+      "drawn": {
+        "front:canidAt": 84,
+        "front:owlFlyAt": 35,
+        "front:step:blossom-shower": 108,
+        "front:step:lanterns": 108,
+        "front:step:sakura-storm": 108,
+        "front:step:sparrows": 108,
+        "front:step:straw-hat": 108,
+        "front:townsfolkAt": 72,
+        "plants": 108
+      },
+      "order": [
+        "front:canidAt < front:owlFlyAt",
+        "front:canidAt < front:step:blossom-shower",
+        "front:canidAt < front:step:lanterns",
+        "front:canidAt < front:step:sakura-storm",
+        "front:canidAt < front:step:sparrows",
+        "front:canidAt < front:step:straw-hat",
+        "front:canidAt < front:townsfolkAt",
+        "front:owlFlyAt < front:step:blossom-shower",
+        "front:owlFlyAt < front:step:lanterns",
+        "front:owlFlyAt < front:step:sakura-storm",
+        "front:owlFlyAt < front:step:sparrows",
+        "front:owlFlyAt < front:step:straw-hat",
+        "front:owlFlyAt < front:townsfolkAt",
+        "front:step:blossom-shower < front:step:lanterns",
+        "front:step:blossom-shower < front:step:straw-hat",
+        "front:step:lanterns < front:step:straw-hat",
+        "front:step:sakura-storm < front:step:blossom-shower",
+        "front:step:sakura-storm < front:step:lanterns",
+        "front:step:sakura-storm < front:step:straw-hat",
+        "front:step:sparrows < front:step:blossom-shower",
+        "front:step:sparrows < front:step:lanterns",
+        "front:step:sparrows < front:step:sakura-storm",
+        "front:step:sparrows < front:step:straw-hat",
+        "front:step:sparrows < front:townsfolkAt",
+        "front:townsfolkAt < front:step:blossom-shower",
+        "front:townsfolkAt < front:step:lanterns",
+        "front:townsfolkAt < front:step:sakura-storm",
+        "front:townsfolkAt < front:step:straw-hat",
+        "plants < front:canidAt",
+        "plants < front:owlFlyAt",
+        "plants < front:step:blossom-shower",
+        "plants < front:step:lanterns",
+        "plants < front:step:sakura-storm",
+        "plants < front:step:sparrows",
+        "plants < front:step:straw-hat",
+        "plants < front:townsfolkAt"
+      ],
+      "actors": {
+        "macaque": {
+          "firstStage": 1,
+          "activeSteps": 96,
+          "xRange": [
+            102,
+            102
+          ],
+          "poses": [
+            "walk"
+          ]
+        },
+        "sika": {
+          "firstStage": 2,
+          "activeSteps": 84,
+          "xRange": [
+            -12,
+            -12
+          ],
+          "poses": [
+            "walk"
+          ]
+        },
+        "sika-doe": {
+          "firstStage": null,
+          "activeSteps": 0
+        },
+        "fox": {
+          "firstStage": null,
+          "activeSteps": 0
+        },
+        "tanuki": {
+          "firstStage": 2,
+          "activeSteps": 84,
+          "xRange": [
+            -10.5,
+            45
+          ],
+          "speed": 6,
+          "poses": [
+            "lie",
+            "sit",
+            "walk"
+          ]
+        },
+        "owl": {
+          "firstStage": 3,
+          "activeSteps": 35,
+          "xRange": [
+            -11.1,
+            102
+          ],
+          "yRange": [
+            44.9,
+            57.5
+          ],
+          "speed": 13.3,
+          "poses": [
+            "fly"
+          ]
+        },
+        "whiteeye": {
+          "firstStage": null,
+          "activeSteps": 0
+        },
+        "swallow": {
+          "firstStage": null,
+          "activeSteps": 0
+        },
+        "sparrows[0]": {
+          "firstStage": null,
+          "activeSteps": 0
+        },
+        "sparrows[1]": {
+          "firstStage": null,
+          "activeSteps": 0
+        },
+        "child": {
+          "firstStage": 2,
+          "activeSteps": 84,
+          "xRange": [
+            102,
+            102
+          ],
+          "poses": [
+            "walk"
+          ]
+        },
+        "woman": {
+          "firstStage": 3,
+          "activeSteps": 72,
+          "xRange": [
+            43.5,
+            100.5
+          ],
+          "speed": 6,
+          "poses": [
+            "sit",
+            "walk"
+          ]
+        },
+        "farmer": {
+          "firstStage": null,
+          "activeSteps": 0
+        },
+        "merchant": {
+          "firstStage": null,
+          "activeSteps": 0
+        },
+        "samurai": {
+          "firstStage": null,
+          "activeSteps": 0
+        },
+        "redsamurai": {
+          "firstStage": null,
+          "activeSteps": 0
+        },
+        "woman-2": {
+          "firstStage": null,
+          "activeSteps": 0
+        },
+        "child-2": {
+          "firstStage": null,
+          "activeSteps": 0
+        },
+        "merchant-2": {
+          "firstStage": null,
+          "activeSteps": 0
+        },
+        "farmer-2": {
+          "firstStage": null,
+          "activeSteps": 0
+        }
+      }
+    }
+  }
+}
