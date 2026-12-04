@@ -99,8 +99,16 @@ function castMeta(spec, defaultPresence = null) {
   return meta;
 }
 
+// A walker whose stage was taken back below its arrival (the Studio's Stage bar) leaves the page,
+// so when the stage comes back up its onGrow brings it in again from the edge, as a watering does,
+// instead of showing it again where it stood.
+function sendBack(f, w, arrives) {
+  if (w.active && f.stage < arrives) w.active = false;
+}
+
 // Standard ground walker: owns init, stage/phone arrival, wander/stroll, coupled settle/rest/stride
-// and gated drawing.
+// and gated drawing. It moves and is drawn only while the stage is at or past its arrival (and the
+// time of day and the page width allow it), so lowering the stage in the Studio takes it away again.
 export function walkerActor(spec) {
   const {
     id,
@@ -129,8 +137,9 @@ export function walkerActor(spec) {
       if (activeFor(f, { arrives, phone })) enter(f, w);
     },
     update(f, w, dt) {
+      sendBack(f, w, arrives);
       if (!w.active) return;
-      if (when !== "always" && !activeFor(f, { arrives, when, phone })) return;
+      if (!activeFor(f, { arrives, when, phone })) return;
       const x0 = w.x;
       if (move?.stroll != null) stroll(f, w, dt, move.stroll);
       else if (move) wander(f, w, dt, move);
@@ -144,8 +153,9 @@ export function walkerActor(spec) {
       if (step) step(f, w, dt, x0);
     },
     draw(g, f, w) {
+      sendBack(f, w, arrives);
       if (!w.active) return;
-      if (when !== "always" && !activeFor(f, { arrives, when, phone })) return;
+      if (!activeFor(f, { arrives, when, phone })) return;
       draw(g, w, f);
     },
   };
@@ -183,9 +193,10 @@ export function followerActor(spec) {
       if (lead?.active && activeFor(f, { arrives, phone })) enterBehind(f, w, lead, gap);
     },
     update(f, w, dt) {
+      sendBack(f, w, arrives);
       const lead = f.extra[leadId];
       if (!w.active || !lead?.active) return;
-      if (when !== "always" && !activeFor(f, { arrives, when, phone })) return;
+      if (!activeFor(f, { arrives, when, phone })) return;
       const x0 = w.x;
       follow(w, lead, dt, gap);
       w.phase = lead.phase;
@@ -197,8 +208,9 @@ export function followerActor(spec) {
       if (step) step(f, w, dt, x0, lead);
     },
     draw(g, f, w) {
+      sendBack(f, w, arrives);
       if (!w.active) return;
-      if (when !== "always" && !activeFor(f, { arrives, when, phone })) return;
+      if (!activeFor(f, { arrives, when, phone })) return;
       draw(g, w, f);
     },
   };
