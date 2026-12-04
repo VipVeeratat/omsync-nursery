@@ -9,11 +9,15 @@ step() {
     "$@" || failed=1
 }
 
+# Windows has python but no python3 command.
+PYTHON=python3
+command -v python3 >/dev/null 2>&1 || PYTHON=python
+
 step uv run ruff check .
 step uv run ruff format --check .
 step sh scripts/biome.sh check .
-step python3 scripts/check_js_imports.py
-step python3 scripts/check_scenes.py
+step "$PYTHON" scripts/check_js_imports.py
+step "$PYTHON" scripts/check_scenes.py
 step uv run nursery scenes --check
 step shasum -a 256 -c --quiet ink.sha256
 

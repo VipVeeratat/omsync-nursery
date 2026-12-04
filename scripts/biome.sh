@@ -13,6 +13,15 @@ BIOME_VERSION="2.6.3" # published 2026-10-24; the newest 2.x release at least tw
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 TOOLS_DIR="$ROOT/.tools"
 
+# Windows (Git Bash, MSYS or Cygwin) has no pinned standalone binary here: run the same version
+# through Node instead.
+case "$(uname -s)" in
+    MINGW* | MSYS* | CYGWIN*)
+        cd "$ROOT"
+        exec npx --yes "@biomejs/biome@$BIOME_VERSION" "$@"
+        ;;
+esac
+
 case "$(uname -s)-$(uname -m)" in
     Darwin-arm64)
         ASSET="biome-darwin-arm64"
