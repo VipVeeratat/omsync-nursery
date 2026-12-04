@@ -195,6 +195,92 @@ export function rect(g, colour, x, y, w, h) {
   g.ctx.fillRect(x, y, w, h);
 }
 
+// ---- Still drawings, kept as bitmaps ------------------------------------------------------------
+
+// A page redraws every plant on every frame, and a big plant is thousands of rects, each with its
+// own fill colour. A drawing that does not change from frame to frame can be kept instead: still()
+// records draw(h, 0) once, into a bitmap the size of what it paints, and from then on lays that
+// bitmap on the page at (its own left + dx, its own top), under the page's current opacity. The
+// bitmap is kept per `owner` (a plant) and `key` (what makes the drawing differ: a sway, a row), and
+// dropped when the palette, the ground row or the page width changes. Where there is no document,
+// draw(g, dx) paints on the page as it is.
+const stills = new WeakMap();
+
+function recordStill(g, draw) {
+  const ops = [];
+  let style = "";
+  let alpha = 1;
+  let x0 = Infinity;
+  let y0 = Infinity;
+  let x1 = -Infinity;
+  let y1 = -Infinity;
+  const ctx = {
+    get fillStyle() {
+      return style;
+    },
+    set fillStyle(v) {
+      style = v;
+    },
+    get globalAlpha() {
+      return alpha;
+    },
+    set globalAlpha(v) {
+      alpha = v;
+    },
+    fillRect(x, y, w, h) {
+      if (!(w > 0 && h > 0 && alpha > 0)) return;
+      ops.push(style, alpha, x, y, w, h);
+      x0 = Math.min(x0, Math.floor(x));
+      y0 = Math.min(y0, Math.floor(y));
+      x1 = Math.max(x1, Math.ceil(x + w));
+      y1 = Math.max(y1, Math.ceil(y + h));
+    },
+  };
+  draw({ ...g, ctx }, 0);
+  if (!ops.length) return { canvas: null };
+  const canvas = document.createElement("canvas");
+  canvas.width = x1 - x0;
+  canvas.height = y1 - y0;
+  const out = canvas.getContext("2d");
+  let lastStyle = null;
+  let lastAlpha = 1;
+  for (let i = 0; i < ops.length; i += 6) {
+    if (ops[i] !== lastStyle) out.fillStyle = lastStyle = ops[i];
+    if (ops[i + 1] !== lastAlpha) out.globalAlpha = lastAlpha = ops[i + 1];
+    out.fillRect(ops[i + 2] - x0, ops[i + 3] - y0, ops[i + 4], ops[i + 5]);
+  }
+  return { canvas, x: x0, y: y0 };
+}
+
+export function still(g, owner, key, draw, dx = 0) {
+  if (typeof document === "undefined" || !g.ctx.drawImage) {
+    draw(g, dx);
+    return;
+  }
+  let book = stills.get(owner);
+  if (!book || book.pal !== g.pal || book.ground !== g.groundY || book.cols !== g.cols) {
+    book = { pal: g.pal, ground: g.groundY, cols: g.cols, kept: new Map() };
+    stills.set(owner, book);
+  }
+  let kept = book.kept.get(key);
+  if (!kept) {
+    kept = recordStill(g, draw);
+    book.kept.set(key, kept);
+  }
+  if (kept.canvas) g.ctx.drawImage(kept.canvas, kept.x + dx, kept.y);
+}
+
+// A plant painter whose drawing is kept as a bitmap while the plant is not growing (see still()).
+// keyOf(g, p) names what still changes the drawing between frames, such as a sway.
+export function stillPaint(paint, keyOf = () => "") {
+  const kept = (g, p, s, base) => {
+    if (p.shown !== p.target) return paint(g, p, s, base);
+    still(g, p, `${base}:${s}:${keyOf(g, p)}`, (h) => paint(h, p, s, base));
+  };
+  Object.defineProperty(kept, "name", { value: paint.name });
+  return kept;
+}
+
 // A row of pixels from x0 to x1, coloured per pixel by shade(x, y), merged into runs.
 export function row(g, y, x0, x1, shade) {
   let start = x0;

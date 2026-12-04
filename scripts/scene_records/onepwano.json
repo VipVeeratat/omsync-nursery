@@ -3,6 +3,7 @@
   "runs": {
     "light:240": {
       "drawn": {
+        "back:step:fireworks-far": 108,
         "front:canidAt": 72,
         "front:cervidAt": 84,
         "front:flyerAt": 55,
@@ -10,6 +11,7 @@
         "front:step:blossom-shower": 108,
         "front:step:fireworks": 108,
         "front:step:lanterns": 108,
+        "front:step:ninja": 108,
         "front:step:sakura-storm": 108,
         "front:step:sparrows": 108,
         "front:step:straw-hat": 108,
@@ -17,9 +19,23 @@
         "plants": 108
       },
       "order": [
+        "back:step:fireworks-far < front:canidAt",
+        "back:step:fireworks-far < front:cervidAt",
+        "back:step:fireworks-far < front:flyerAt",
+        "back:step:fireworks-far < front:macaqueAt",
+        "back:step:fireworks-far < front:step:blossom-shower",
+        "back:step:fireworks-far < front:step:fireworks",
+        "back:step:fireworks-far < front:step:lanterns",
+        "back:step:fireworks-far < front:step:ninja",
+        "back:step:fireworks-far < front:step:sakura-storm",
+        "back:step:fireworks-far < front:step:sparrows",
+        "back:step:fireworks-far < front:step:straw-hat",
+        "back:step:fireworks-far < front:townsfolkAt",
+        "back:step:fireworks-far < plants",
         "front:canidAt < front:flyerAt",
         "front:canidAt < front:step:blossom-shower",
         "front:canidAt < front:step:lanterns",
+        "front:canidAt < front:step:ninja",
         "front:canidAt < front:step:sakura-storm",
         "front:canidAt < front:step:sparrows",
         "front:canidAt < front:step:straw-hat",
@@ -28,12 +44,14 @@
         "front:cervidAt < front:flyerAt",
         "front:cervidAt < front:step:blossom-shower",
         "front:cervidAt < front:step:lanterns",
+        "front:cervidAt < front:step:ninja",
         "front:cervidAt < front:step:sakura-storm",
         "front:cervidAt < front:step:sparrows",
         "front:cervidAt < front:step:straw-hat",
         "front:cervidAt < front:townsfolkAt",
         "front:flyerAt < front:step:blossom-shower",
         "front:flyerAt < front:step:lanterns",
+        "front:flyerAt < front:step:ninja",
         "front:flyerAt < front:step:sakura-storm",
         "front:flyerAt < front:step:sparrows",
         "front:flyerAt < front:step:straw-hat",
@@ -43,6 +61,7 @@
         "front:macaqueAt < front:flyerAt",
         "front:macaqueAt < front:step:blossom-shower",
         "front:macaqueAt < front:step:lanterns",
+        "front:macaqueAt < front:step:ninja",
         "front:macaqueAt < front:step:sakura-storm",
         "front:macaqueAt < front:step:sparrows",
         "front:macaqueAt < front:step:straw-hat",
@@ -55,21 +74,28 @@
         "front:step:fireworks < front:macaqueAt",
         "front:step:fireworks < front:step:blossom-shower",
         "front:step:fireworks < front:step:lanterns",
+        "front:step:fireworks < front:step:ninja",
         "front:step:fireworks < front:step:sakura-storm",
         "front:step:fireworks < front:step:sparrows",
         "front:step:fireworks < front:step:straw-hat",
         "front:step:fireworks < front:townsfolkAt",
         "front:step:lanterns < front:step:straw-hat",
+        "front:step:ninja < front:step:blossom-shower",
+        "front:step:ninja < front:step:lanterns",
+        "front:step:ninja < front:step:sakura-storm",
+        "front:step:ninja < front:step:straw-hat",
         "front:step:sakura-storm < front:step:blossom-shower",
         "front:step:sakura-storm < front:step:lanterns",
         "front:step:sakura-storm < front:step:straw-hat",
         "front:step:sparrows < front:step:blossom-shower",
         "front:step:sparrows < front:step:lanterns",
+        "front:step:sparrows < front:step:ninja",
         "front:step:sparrows < front:step:sakura-storm",
         "front:step:sparrows < front:step:straw-hat",
         "front:step:sparrows < front:townsfolkAt",
         "front:townsfolkAt < front:step:blossom-shower",
         "front:townsfolkAt < front:step:lanterns",
+        "front:townsfolkAt < front:step:ninja",
         "front:townsfolkAt < front:step:sakura-storm",
         "front:townsfolkAt < front:step:straw-hat",
         "plants < front:canidAt",
@@ -79,6 +105,7 @@
         "plants < front:step:blossom-shower",
         "plants < front:step:fireworks",
         "plants < front:step:lanterns",
+        "plants < front:step:ninja",
         "plants < front:step:sakura-storm",
         "plants < front:step:sparrows",
         "plants < front:step:straw-hat",
@@ -338,17 +365,27 @@
             "sit",
             "walk"
           ]
+        },
+        "ninja": {
+          "firstStage": null,
+          "activeSteps": 0
+        },
+        "ninjaPartner": {
+          "firstStage": null,
+          "activeSteps": 0
         }
       }
     },
     "light:90": {
       "drawn": {
+        "back:step:fireworks-far": 108,
         "front:cervidAt": 84,
         "front:flyerAt": 50,
         "front:macaqueAt": 96,
         "front:step:blossom-shower": 108,
         "front:step:fireworks": 108,
         "front:step:lanterns": 108,
+        "front:step:ninja": 108,
         "front:step:sakura-storm": 108,
         "front:step:sparrows": 108,
         "front:step:straw-hat": 108,
@@ -356,15 +393,29 @@
         "plants": 108
       },
       "order": [
+        "back:step:fireworks-far < front:cervidAt",
+        "back:step:fireworks-far < front:flyerAt",
+        "back:step:fireworks-far < front:macaqueAt",
+        "back:step:fireworks-far < front:step:blossom-shower",
+        "back:step:fireworks-far < front:step:fireworks",
+        "back:step:fireworks-far < front:step:lanterns",
+        "back:step:fireworks-far < front:step:ninja",
+        "back:step:fireworks-far < front:step:sakura-storm",
+        "back:step:fireworks-far < front:step:sparrows",
+        "back:step:fireworks-far < front:step:straw-hat",
+        "back:step:fireworks-far < front:townsfolkAt",
+        "back:step:fireworks-far < plants",
         "front:cervidAt < front:flyerAt",
         "front:cervidAt < front:step:blossom-shower",
         "front:cervidAt < front:step:lanterns",
+        "front:cervidAt < front:step:ninja",
         "front:cervidAt < front:step:sakura-storm",
         "front:cervidAt < front:step:sparrows",
         "front:cervidAt < front:step:straw-hat",
         "front:cervidAt < front:townsfolkAt",
         "front:flyerAt < front:step:blossom-shower",
         "front:flyerAt < front:step:lanterns",
+        "front:flyerAt < front:step:ninja",
         "front:flyerAt < front:step:sakura-storm",
         "front:flyerAt < front:step:sparrows",
         "front:flyerAt < front:step:straw-hat",
@@ -373,6 +424,7 @@
         "front:macaqueAt < front:flyerAt",
         "front:macaqueAt < front:step:blossom-shower",
         "front:macaqueAt < front:step:lanterns",
+        "front:macaqueAt < front:step:ninja",
         "front:macaqueAt < front:step:sakura-storm",
         "front:macaqueAt < front:step:sparrows",
         "front:macaqueAt < front:step:straw-hat",
@@ -384,21 +436,28 @@
         "front:step:fireworks < front:macaqueAt",
         "front:step:fireworks < front:step:blossom-shower",
         "front:step:fireworks < front:step:lanterns",
+        "front:step:fireworks < front:step:ninja",
         "front:step:fireworks < front:step:sakura-storm",
         "front:step:fireworks < front:step:sparrows",
         "front:step:fireworks < front:step:straw-hat",
         "front:step:fireworks < front:townsfolkAt",
         "front:step:lanterns < front:step:straw-hat",
+        "front:step:ninja < front:step:blossom-shower",
+        "front:step:ninja < front:step:lanterns",
+        "front:step:ninja < front:step:sakura-storm",
+        "front:step:ninja < front:step:straw-hat",
         "front:step:sakura-storm < front:step:blossom-shower",
         "front:step:sakura-storm < front:step:lanterns",
         "front:step:sakura-storm < front:step:straw-hat",
         "front:step:sparrows < front:step:blossom-shower",
         "front:step:sparrows < front:step:lanterns",
+        "front:step:sparrows < front:step:ninja",
         "front:step:sparrows < front:step:sakura-storm",
         "front:step:sparrows < front:step:straw-hat",
         "front:step:sparrows < front:townsfolkAt",
         "front:townsfolkAt < front:step:blossom-shower",
         "front:townsfolkAt < front:step:lanterns",
+        "front:townsfolkAt < front:step:ninja",
         "front:townsfolkAt < front:step:sakura-storm",
         "front:townsfolkAt < front:step:straw-hat",
         "plants < front:cervidAt",
@@ -407,6 +466,7 @@
         "plants < front:step:blossom-shower",
         "plants < front:step:fireworks",
         "plants < front:step:lanterns",
+        "plants < front:step:ninja",
         "plants < front:step:sakura-storm",
         "plants < front:step:sparrows",
         "plants < front:step:straw-hat",
@@ -559,16 +619,27 @@
         "farmer-2": {
           "firstStage": null,
           "activeSteps": 0
+        },
+        "ninja": {
+          "firstStage": null,
+          "activeSteps": 0
+        },
+        "ninjaPartner": {
+          "firstStage": null,
+          "activeSteps": 0
         }
       }
     },
     "dark:240": {
       "drawn": {
+        "back:step:fireworks-far": 108,
         "front:canidAt": 84,
+        "front:ninjaAt": 24,
         "front:owlFlyAt": 72,
         "front:step:blossom-shower": 108,
         "front:step:fireworks": 108,
         "front:step:lanterns": 108,
+        "front:step:ninja": 108,
         "front:step:sakura-storm": 108,
         "front:step:sparrows": 108,
         "front:step:straw-hat": 108,
@@ -576,15 +647,35 @@
         "plants": 108
       },
       "order": [
+        "back:step:fireworks-far < front:canidAt",
+        "back:step:fireworks-far < front:ninjaAt",
+        "back:step:fireworks-far < front:owlFlyAt",
+        "back:step:fireworks-far < front:step:blossom-shower",
+        "back:step:fireworks-far < front:step:fireworks",
+        "back:step:fireworks-far < front:step:lanterns",
+        "back:step:fireworks-far < front:step:ninja",
+        "back:step:fireworks-far < front:step:sakura-storm",
+        "back:step:fireworks-far < front:step:sparrows",
+        "back:step:fireworks-far < front:step:straw-hat",
+        "back:step:fireworks-far < front:townsfolkAt",
+        "back:step:fireworks-far < plants",
+        "front:canidAt < front:ninjaAt",
         "front:canidAt < front:owlFlyAt",
         "front:canidAt < front:step:blossom-shower",
         "front:canidAt < front:step:lanterns",
+        "front:canidAt < front:step:ninja",
         "front:canidAt < front:step:sakura-storm",
         "front:canidAt < front:step:sparrows",
         "front:canidAt < front:step:straw-hat",
         "front:canidAt < front:townsfolkAt",
+        "front:ninjaAt < front:step:blossom-shower",
+        "front:ninjaAt < front:step:lanterns",
+        "front:ninjaAt < front:step:sakura-storm",
+        "front:ninjaAt < front:step:straw-hat",
+        "front:owlFlyAt < front:ninjaAt",
         "front:owlFlyAt < front:step:blossom-shower",
         "front:owlFlyAt < front:step:lanterns",
+        "front:owlFlyAt < front:step:ninja",
         "front:owlFlyAt < front:step:sakura-storm",
         "front:owlFlyAt < front:step:sparrows",
         "front:owlFlyAt < front:step:straw-hat",
@@ -592,31 +683,44 @@
         "front:step:blossom-shower < front:step:lanterns",
         "front:step:blossom-shower < front:step:straw-hat",
         "front:step:fireworks < front:canidAt",
+        "front:step:fireworks < front:ninjaAt",
         "front:step:fireworks < front:owlFlyAt",
         "front:step:fireworks < front:step:blossom-shower",
         "front:step:fireworks < front:step:lanterns",
+        "front:step:fireworks < front:step:ninja",
         "front:step:fireworks < front:step:sakura-storm",
         "front:step:fireworks < front:step:sparrows",
         "front:step:fireworks < front:step:straw-hat",
         "front:step:fireworks < front:townsfolkAt",
         "front:step:lanterns < front:step:straw-hat",
+        "front:step:ninja < front:ninjaAt",
+        "front:step:ninja < front:step:blossom-shower",
+        "front:step:ninja < front:step:lanterns",
+        "front:step:ninja < front:step:sakura-storm",
+        "front:step:ninja < front:step:straw-hat",
         "front:step:sakura-storm < front:step:blossom-shower",
         "front:step:sakura-storm < front:step:lanterns",
         "front:step:sakura-storm < front:step:straw-hat",
+        "front:step:sparrows < front:ninjaAt",
         "front:step:sparrows < front:step:blossom-shower",
         "front:step:sparrows < front:step:lanterns",
+        "front:step:sparrows < front:step:ninja",
         "front:step:sparrows < front:step:sakura-storm",
         "front:step:sparrows < front:step:straw-hat",
         "front:step:sparrows < front:townsfolkAt",
+        "front:townsfolkAt < front:ninjaAt",
         "front:townsfolkAt < front:step:blossom-shower",
         "front:townsfolkAt < front:step:lanterns",
+        "front:townsfolkAt < front:step:ninja",
         "front:townsfolkAt < front:step:sakura-storm",
         "front:townsfolkAt < front:step:straw-hat",
         "plants < front:canidAt",
+        "plants < front:ninjaAt",
         "plants < front:owlFlyAt",
         "plants < front:step:blossom-shower",
         "plants < front:step:fireworks",
         "plants < front:step:lanterns",
+        "plants < front:step:ninja",
         "plants < front:step:sakura-storm",
         "plants < front:step:sparrows",
         "plants < front:step:straw-hat",
@@ -755,12 +859,10 @@
           "firstStage": 5,
           "activeSteps": 48,
           "xRange": [
-            190,
-            250
+            252,
+            252
           ],
-          "speed": 8,
           "poses": [
-            "sit",
             "walk"
           ]
         },
@@ -768,12 +870,10 @@
           "firstStage": 6,
           "activeSteps": 36,
           "xRange": [
-            -9.7,
-            15
+            -12,
+            -12
           ],
-          "speed": 9,
           "poses": [
-            "sit",
             "walk"
           ]
         },
@@ -794,12 +894,10 @@
           "firstStage": 7,
           "activeSteps": 24,
           "xRange": [
-            237,
-            250.8
+            252,
+            252
           ],
-          "speed": 5,
           "poses": [
-            "sit",
             "walk"
           ]
         },
@@ -818,12 +916,10 @@
           "firstStage": 8,
           "activeSteps": 12,
           "xRange": [
-            -10.2,
-            9
+            -12,
+            -12
           ],
-          "speed": 7,
           "poses": [
-            "sit",
             "walk"
           ]
         },
@@ -837,16 +933,37 @@
           "poses": [
             "walk"
           ]
+        },
+        "ninja": {
+          "firstStage": 5,
+          "activeSteps": 25,
+          "xRange": [
+            1,
+            254
+          ],
+          "speed": 42.2,
+          "poses": [
+            "jump",
+            "land",
+            "run"
+          ]
+        },
+        "ninjaPartner": {
+          "firstStage": null,
+          "activeSteps": 0
         }
       }
     },
     "dark:90": {
       "drawn": {
+        "back:step:fireworks-far": 108,
         "front:canidAt": 84,
+        "front:ninjaAt": 10,
         "front:owlFlyAt": 35,
         "front:step:blossom-shower": 108,
         "front:step:fireworks": 108,
         "front:step:lanterns": 108,
+        "front:step:ninja": 108,
         "front:step:sakura-storm": 108,
         "front:step:sparrows": 108,
         "front:step:straw-hat": 108,
@@ -854,15 +971,35 @@
         "plants": 108
       },
       "order": [
+        "back:step:fireworks-far < front:canidAt",
+        "back:step:fireworks-far < front:ninjaAt",
+        "back:step:fireworks-far < front:owlFlyAt",
+        "back:step:fireworks-far < front:step:blossom-shower",
+        "back:step:fireworks-far < front:step:fireworks",
+        "back:step:fireworks-far < front:step:lanterns",
+        "back:step:fireworks-far < front:step:ninja",
+        "back:step:fireworks-far < front:step:sakura-storm",
+        "back:step:fireworks-far < front:step:sparrows",
+        "back:step:fireworks-far < front:step:straw-hat",
+        "back:step:fireworks-far < front:townsfolkAt",
+        "back:step:fireworks-far < plants",
+        "front:canidAt < front:ninjaAt",
         "front:canidAt < front:owlFlyAt",
         "front:canidAt < front:step:blossom-shower",
         "front:canidAt < front:step:lanterns",
+        "front:canidAt < front:step:ninja",
         "front:canidAt < front:step:sakura-storm",
         "front:canidAt < front:step:sparrows",
         "front:canidAt < front:step:straw-hat",
         "front:canidAt < front:townsfolkAt",
+        "front:ninjaAt < front:step:blossom-shower",
+        "front:ninjaAt < front:step:lanterns",
+        "front:ninjaAt < front:step:sakura-storm",
+        "front:ninjaAt < front:step:straw-hat",
+        "front:owlFlyAt < front:ninjaAt",
         "front:owlFlyAt < front:step:blossom-shower",
         "front:owlFlyAt < front:step:lanterns",
+        "front:owlFlyAt < front:step:ninja",
         "front:owlFlyAt < front:step:sakura-storm",
         "front:owlFlyAt < front:step:sparrows",
         "front:owlFlyAt < front:step:straw-hat",
@@ -870,31 +1007,44 @@
         "front:step:blossom-shower < front:step:lanterns",
         "front:step:blossom-shower < front:step:straw-hat",
         "front:step:fireworks < front:canidAt",
+        "front:step:fireworks < front:ninjaAt",
         "front:step:fireworks < front:owlFlyAt",
         "front:step:fireworks < front:step:blossom-shower",
         "front:step:fireworks < front:step:lanterns",
+        "front:step:fireworks < front:step:ninja",
         "front:step:fireworks < front:step:sakura-storm",
         "front:step:fireworks < front:step:sparrows",
         "front:step:fireworks < front:step:straw-hat",
         "front:step:fireworks < front:townsfolkAt",
         "front:step:lanterns < front:step:straw-hat",
+        "front:step:ninja < front:ninjaAt",
+        "front:step:ninja < front:step:blossom-shower",
+        "front:step:ninja < front:step:lanterns",
+        "front:step:ninja < front:step:sakura-storm",
+        "front:step:ninja < front:step:straw-hat",
         "front:step:sakura-storm < front:step:blossom-shower",
         "front:step:sakura-storm < front:step:lanterns",
         "front:step:sakura-storm < front:step:straw-hat",
+        "front:step:sparrows < front:ninjaAt",
         "front:step:sparrows < front:step:blossom-shower",
         "front:step:sparrows < front:step:lanterns",
+        "front:step:sparrows < front:step:ninja",
         "front:step:sparrows < front:step:sakura-storm",
         "front:step:sparrows < front:step:straw-hat",
         "front:step:sparrows < front:townsfolkAt",
+        "front:townsfolkAt < front:ninjaAt",
         "front:townsfolkAt < front:step:blossom-shower",
         "front:townsfolkAt < front:step:lanterns",
+        "front:townsfolkAt < front:step:ninja",
         "front:townsfolkAt < front:step:sakura-storm",
         "front:townsfolkAt < front:step:straw-hat",
         "plants < front:canidAt",
+        "plants < front:ninjaAt",
         "plants < front:owlFlyAt",
         "plants < front:step:blossom-shower",
         "plants < front:step:fireworks",
         "plants < front:step:lanterns",
+        "plants < front:step:ninja",
         "plants < front:step:sakura-storm",
         "plants < front:step:sparrows",
         "plants < front:step:straw-hat",
@@ -1030,6 +1180,24 @@
           "activeSteps": 0
         },
         "farmer-2": {
+          "firstStage": null,
+          "activeSteps": 0
+        },
+        "ninja": {
+          "firstStage": 5,
+          "activeSteps": 10,
+          "xRange": [
+            -4.5,
+            89
+          ],
+          "speed": 41.6,
+          "poses": [
+            "jump",
+            "land",
+            "run"
+          ]
+        },
+        "ninjaPartner": {
           "firstStage": null,
           "activeSteps": 0
         }

@@ -368,6 +368,185 @@ export function townsfolkAt(g, w, time = g.time ?? 0) {
   }
 }
 
+// ---- The ninja -----------------------------------------------------------------------------------
+
+// A shinobi in night-black cloth: a hood with a slit of skin and eyes that glint, a dark blue sash
+// knotted behind with its ends flying, the hilt of a straight sword over the shoulder and scarf
+// ends trailing from the hood. He never walks: he sprints, leaning forward with both arms swept
+// back, and leaps in a tucked forward somersault, landing in a crouch.
+//
+// A scene's palette supplies ninja ([light, base, shade]), sash (two tones), glint (the eyes),
+// skin and steel.
+
+// Draws a line of cells from (x0, y0) to (x1, y1).
+function line(c, x0, y0, x1, y1, col) {
+  const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1);
+  for (let i = 0; i <= n; i += 1) c.put(R(x0 + ((x1 - x0) * i) / n), R(y0 + ((y1 - y0) * i) / n), col);
+}
+
+// One leg from the hip through the knee to the foot: a two-cell thigh over a one-cell shin, a
+// sole and a toe.
+function ninjaLeg(c, K, [hx, hy], [kx, ky], [fx, fy], tone) {
+  line(c, hx, hy, kx, ky, tone);
+  line(c, hx - 1, hy, kx - 1, ky, tone);
+  line(c, kx, ky, fx, fy, tone);
+  c.put(fx, fy, K.ninja[2]);
+  c.put(fx + 1, fy, K.ninja[2]);
+}
+
+// The near leg's knee and foot in the four running poses: reaching, planted under, pushed back and
+// swinging through with the heel high. The far leg runs half a stride behind.
+const NINJA_RUN = [
+  [
+    [4, 3],
+    [5, 0],
+  ],
+  [
+    [3, 3],
+    [2, 0],
+  ],
+  [
+    [1, 3],
+    [-1, 0],
+  ],
+  [
+    [5, 4],
+    [3, 2],
+  ],
+];
+
+// The leaning torso, the sash, the hood with its eye slit, the hilt and the flying scarf and sash
+// ends, from the hips at row `hip`, `lean` cells forward at the shoulders.
+function ninjaBody(c, K, hip, lean, t) {
+  const [lit, base, shade] = K.ninja;
+  const flap = Math.floor(t * 10) % 2;
+  for (let y = hip; y <= hip + 4; y += 1) {
+    const shift = R(((y - hip) / 4) * lean);
+    for (let x = 1 + shift; x <= 4 + shift; x += 1) {
+      const sash = y <= hip + 1;
+      c.put(x, y, sash ? K.sash[x === 1 + shift ? 1 : 0] : y === hip + 4 ? lit : x === 1 + shift ? shade : base);
+    }
+  }
+  c.put(0, hip + 1, K.sash[1]); // the sash's knot and its two flying ends
+  c.put(-1, hip + 1 + flap, K.sash[0]);
+  c.put(-2, hip + flap, K.sash[1]);
+  // The hood: a dark head with a slit of skin and a glinting eye, lit on top.
+  const hx = 2 + lean;
+  const hy = hip + 5;
+  for (let y = hy; y < hy + 3; y += 1) {
+    for (let x = hx; x < hx + 3; x += 1) c.put(x, y, y === hy + 2 ? lit : x === hx ? shade : base);
+  }
+  c.put(hx + 1, hy + 1, K.skin[1]);
+  c.put(hx + 2, hy + 1, K.glint);
+  // The scarf ends trailing from the back of the hood.
+  c.put(hx - 1, hy + 1, base);
+  c.put(hx - 2, hy + 1 + flap, shade);
+  c.put(hx - 3, hy + 2 - flap, shade);
+  // The sword's hilt over the shoulder, behind the head.
+  c.put(hx - 1, hy + 2, K.steel[1]);
+  c.put(hx - 2, hy + 3, K.sash[1]);
+}
+
+// The tucked somersault: a ball of back, knees and hood. Cells are [x, y, tone], tones being the
+// ninja's light, base and shade (0 to 2), the sash (3), skin (4), the glint (5) and steel (6).
+const TUCK = [
+  [2, 5, 0],
+  [3, 5, 0],
+  [4, 5, 0],
+  [1, 4, 2],
+  [2, 4, 1],
+  [3, 4, 1],
+  [4, 4, 4],
+  [5, 4, 5],
+  [0, 3, 2],
+  [1, 3, 1],
+  [2, 3, 1],
+  [3, 3, 1],
+  [4, 3, 0],
+  [5, 3, 0],
+  [0, 2, 2],
+  [1, 2, 3],
+  [2, 2, 3],
+  [3, 2, 3],
+  [4, 2, 1],
+  [5, 2, 1],
+  [1, 1, 2],
+  [2, 1, 1],
+  [3, 1, 1],
+  [4, 1, 1],
+  [2, 0, 2],
+  [3, 0, 2],
+  [4, 0, 2],
+  [0, 5, 6],
+  [-1, 4, 2],
+];
+
+function ninjaTuck(c, K, turn) {
+  const tones = [...K.ninja, K.sash[1], K.skin[1], K.glint, K.steel[1]];
+  for (const [x, y, tone] of TUCK) {
+    let dx = x - 2.5;
+    let dy = y - 2.5;
+    // A forward flip: each quarter turn takes the top of the ball forward and down.
+    for (let i = 0; i < turn % 4; i += 1) [dx, dy] = [dy, -dx];
+    c.put(R(dx + 3.5), R(dy + 3.5), tones[tone]);
+  }
+}
+
+// The ninja's pose: run (n.c the stride clock), jump (n.u, 0 to 1 through the leap) or land (a
+// crouch just after touching down).
+function drawNinja(c, K, n, t) {
+  const [, base, shade] = K.ninja;
+  if (n.pose === "jump") {
+    const u = n.u ?? 0;
+    if (u >= 0.2 && u < 0.8) {
+      ninjaTuck(c, K, Math.floor(((u - 0.2) / 0.6) * 4));
+      return;
+    }
+    // Taking off, stretched forward with the legs trailing; or coming down, legs reaching for the
+    // ground and the arms thrown back for balance.
+    const off = u < 0.2;
+    ninjaLeg(c, K, [2, 5], off ? [1, 3] : [4, 3], off ? [-1, 1] : [4, 0], shade);
+    ninjaLeg(c, K, [3, 5], off ? [2, 3] : [5, 3], off ? [0, 0] : [6, 1], base);
+    ninjaBody(c, K, 5, off ? 3 : 1, t);
+    if (off) line(c, 5, 8, 8, 10, base);
+    else line(c, 2, 9, -1, 8, base);
+    return;
+  }
+  if (n.pose === "land") {
+    ninjaLeg(c, K, [2, 3], [5, 2], [3, 0], shade);
+    ninjaLeg(c, K, [3, 3], [6, 2], [5, 0], base);
+    ninjaBody(c, K, 3, 2, t);
+    line(c, 4, 6, 1, 5, base);
+    return;
+  }
+  const q = Math.floor(frac(n.c ?? n.phase ?? 0) * 4);
+  const bob = q === 1 || q === 3 ? 1 : 0;
+  const hip = 5 + bob;
+  const [fk, ff] = NINJA_RUN[(q + 2) % 4];
+  const [nk, nf] = NINJA_RUN[q];
+  ninjaLeg(c, K, [2, hip], [fk[0], fk[1] + bob], ff, shade);
+  ninjaBody(c, K, hip, 2, t);
+  ninjaLeg(c, K, [3, hip], [nk[0], nk[1] + bob], nf, base);
+  // Both arms swept straight back past the body, the near one catching the light.
+  line(c, 3, hip + 2, -2, hip + 1, shade);
+  line(c, 4, hip + 3, -2, hip + 2, K.ninja[0]);
+}
+
+// Draws the ninja n ({ x, dir, pose, c, u, lift }) on the ground (n.y, or seven rows into the soil
+// like the townsfolk), raised `lift` px in a leap, over a shadow that shrinks as he rises.
+export function ninjaAt(g, n, time = g.time ?? 0) {
+  if (g.trace) return g.trace.draw(ninjaAt, g, n, time);
+  const x = R(n.x);
+  const ground = n.y ?? g.groundY + 7;
+  const dir = n.dir ?? 1;
+  const lift = Math.max(0, R(n.lift ?? 0));
+  const shrink = Math.min(2, Math.floor(lift / 6));
+  walkerShadow(g, x, ground, dir, shrink, 6 - shrink);
+  const c = canvas();
+  drawNinja(c, g.pal, n, time);
+  flush(g, c, x, ground - lift, dir);
+}
+
 export const FAMILY = {
   id: "townsfolk",
   title: "Townsfolk",
@@ -375,5 +554,6 @@ export const FAMILY = {
   differ: "clothes, hat, what they carry, adult or child",
   drivers: {
     townsfolkAt: { family: "townsfolk", role: "walker", member: (w) => w.kind },
+    ninjaAt: { family: "townsfolk", role: "walker", member: () => "ninja" },
   },
 };

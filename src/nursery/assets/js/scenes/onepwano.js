@@ -5,16 +5,33 @@
 // crowned with sakura and big puffy clouds. In front, an old town of tiled town houses (machiya) in
 // blue, teal, green and purple, thatched farm houses (minka), stone lanterns, sakura, red maples,
 // cloud-pruned black pines and bamboo. By day a storm of sakura petals blows across; at night the
-// pine and the town turn violet, every window glows and paper lanterns float up into the sky. Now
-// and then a straw hat with a red band tumbles across on the wind.
+// pine and the town turn violet, every window glows, paper lanterns float up into the sky and,
+// once the town is full grown, fireworks burst near and far. Now and then a straw hat with a red
+// band tumbles across on the wind.
 // Every piece is its own plant kind, so each shows, and can be edited, on its own in the studio.
-// Townsfolk of old Japan walk and rest in the town (kit/townsfolk.js), fewer of them by night.
+// Townsfolk of old Japan walk and rest in the town (kit/townsfolk.js); by night only two are out,
+// and ninjas sprint across the rooftops' shadows and leap.
 
 import { canidAt, settleCanid } from "../kit/canid.js";
 import { doing, fidget, isNight, percher, wander } from "../kit/critters.js";
 import { cervidAt } from "../kit/deer.js";
 import { flyerAt, owlFlyAt } from "../kit/flyers.js";
-import { CLEARING, clamp, clearing, fade, hash, makePlant, rect, scatter, smooth, sprite, wind } from "../kit/pixel.js";
+import {
+  CLEARING,
+  clamp,
+  clearing,
+  fade,
+  hash,
+  makePlant,
+  mix,
+  rect,
+  scatter,
+  smooth,
+  sprite,
+  still,
+  stillPaint,
+  wind,
+} from "../kit/pixel.js";
 import { bird, walk } from "../kit/poses.js";
 import { macaqueAt } from "../kit/primate.js";
 import { crossingActor, drawStep, followerActor, runCast, tickTimer, walkerActor } from "../kit/runner.js";
@@ -27,7 +44,7 @@ import {
   SPECIES as SMALL,
   SMALL_MOVES,
 } from "../kit/smallbird.js";
-import { TOWNSFOLK_CYCLE, TOWNSFOLK_STRIDE, townsfolkAt } from "../kit/townsfolk.js";
+import { ninjaAt, TOWNSFOLK_CYCLE, TOWNSFOLK_STRIDE, townsfolkAt } from "../kit/townsfolk.js";
 
 const CLIFF_ROWS = 34; // the dark cliff under the castle
 const SHRINE_ROWS = 18; // the shrine's floor, above the cliff's foot
@@ -124,6 +141,9 @@ const LIGHT = {
   straw: ["#f2d890", "#d8b866", "#a8884a"],
   cloth: ["#fbf6ea", "#e2dccc"],
   steel: ["#d4d8e2", "#9ea4b4"],
+  ninja: ["#4a4862", "#2e2c3e", "#1a1926"],
+  sash: ["#4a62b4", "#33468c"],
+  glint: "#ffffff",
   // The animals: a red fox, sika deer and Japanese macaques.
   fox: ["#e0742e", "#2b2420", "#fbf3e6", "#2b2420", "#fbf3e6"],
   canid: { R: "#6e2c2c", howl: "#5f6f84", dark: false },
@@ -255,6 +275,9 @@ const DARK = {
   straw: ["#a8987a", "#8a7a62", "#68584a"],
   cloth: ["#b0a8c8", "#9088a8"],
   steel: ["#9a9cc0", "#74769a"],
+  ninja: ["#5c5a88", "#26243a", "#151424"],
+  sash: ["#4656b0", "#2e3880"],
+  glint: "#eaf6ff",
   fox: ["#c8683a", "#241c1e", "#ddd4c8", "#241c1e", "#ddd4c8"],
   canid: { R: "#3a2226", howl: "#e4ecf8", dark: true },
   sika: ["#8a5a3a", "#4a3022", "#d8ccba", "#bca88a"],
@@ -335,34 +358,39 @@ const CLOUDS = {
 };
 
 // A puffy cloud: round heaps on a flat base, lit on top, shaded underneath, with a rim row in the
-// tint's fourth tone (gold on the cream clouds). Soft over the page's middle.
+// tint's fourth tone (gold on the cream clouds). Soft over the page's middle. Its shape never
+// changes, so it is kept as a bitmap and only slid along (still()).
 function puffCloud(g, p, s, base, kind) {
   const spec = CLOUDS[kind];
-  const c = g.pal[p.species ?? "cloudWhite"];
   const w = Math.round(spec.w[0] + (spec.w[1] - spec.w[0]) * p.scale);
   const speed = spec.speed * (0.8 + (p.seed % 5) / 10);
   const span = g.cols + w * 2 + 20;
   const x = Math.round(wrap(p.x + g.time * speed, span)) - w - 10;
   const lift = spec.lift[0] + (p.seed % (spec.lift[1] - spec.lift[0]));
   const y = base - Math.min(lift, base - 16); // never so high that its heaps are cut off
-  const heaps = Math.max(2, Math.round(w / 8));
   const soft = 0.6 + 0.4 * clearing(x + w / 2, g.cols);
-  grown(g, s * soft, () => {
-    for (let i = 0; i < heaps; i += 1) {
-      const cx = x + Math.round(((i + 0.5) * w) / heaps);
-      const mid = Math.abs(i - (heaps - 1) / 2) < 0.6;
-      const r = Math.max(2, Math.round((w / 40) * (5 + hash(i, p.seed, 2) * 3 + (mid ? 5 : 0))));
-      for (let dy = -r; dy <= 0; dy += 1) {
-        const half = Math.round(Math.sqrt(r * r - dy * dy) * 1.1);
-        for (let dx = -half; dx <= half; dx += 1) {
-          const shade = dy > -2 ? 2 : dx > half * 0.45 && dy > -r * 0.6 ? 1 : 0;
-          rect(g, c[shade], cx + dx, y + dy, 1, 1);
-        }
+  g.ctx.globalAlpha = s * soft;
+  still(g, p, `${kind}:${y}`, (h, dx) => cloudShape(h, p, w, y, dx), x);
+  g.ctx.globalAlpha = 1;
+}
+
+function cloudShape(g, p, w, y, x) {
+  const c = g.pal[p.species ?? "cloudWhite"];
+  const heaps = Math.max(2, Math.round(w / 8));
+  for (let i = 0; i < heaps; i += 1) {
+    const cx = x + Math.round(((i + 0.5) * w) / heaps);
+    const mid = Math.abs(i - (heaps - 1) / 2) < 0.6;
+    const r = Math.max(2, Math.round((w / 40) * (5 + hash(i, p.seed, 2) * 3 + (mid ? 5 : 0))));
+    for (let dy = -r; dy <= 0; dy += 1) {
+      const half = Math.round(Math.sqrt(r * r - dy * dy) * 1.1);
+      for (let dx = -half; dx <= half; dx += 1) {
+        const shade = dy > -2 ? 2 : dx > half * 0.45 && dy > -r * 0.6 ? 1 : 0;
+        rect(g, c[shade], cx + dx, y + dy, 1, 1);
       }
     }
-    rect(g, c[2], x - 2, y, w + 4, 1);
-    rect(g, c[3], x, y + 1, w, 1);
-  });
+  }
+  rect(g, c[2], x - 2, y, w + 4, 1);
+  rect(g, c[3], x, y + 1, w, 1);
 }
 
 function cloudFar(g, p, s, base) {
@@ -906,10 +934,15 @@ function bloomOf(p) {
   return smooth(clamp((p.shown - BLOOM_FROM) / (BLOOM_TO - BLOOM_FROM), 0, 1));
 }
 
+// How far the giant pine's pads lean in the wind: -1, 0 or 1 pixel.
+function pineSway(g) {
+  return Math.round(Math.sin(g.time * 1.3) * 0.6);
+}
+
 function giantPine(g, p, s, base) {
   const top = base - CLIFF_ROWS;
   const bloom = bloomOf(p);
-  const sway = Math.round(Math.sin(g.time * 1.3) * 0.6);
+  const sway = pineSway(g);
   const reach = p.reach ?? 1;
   const squat = clamp((top - 3) / PINE_ROWS, 0.55, 1);
   const at = ([dx, dy]) => [p.x + Math.round(dx * reach), top + Math.round(dy * squat)];
@@ -1155,9 +1188,14 @@ const CROWN = [
   [0.5, 0.5, 0.26],
 ];
 
+// How far a town tree's crown leans in the wind: -1, 0 or 1 pixel.
+function treeSway(g, x) {
+  return Math.round(Math.sin(g.time * 1.4 + x) * 0.6);
+}
+
 function canopy(g, x, b, tones, seed, tall) {
   const { bark } = g.pal;
-  const sway = Math.round(Math.sin(g.time * 1.4 + x) * 0.6);
+  const sway = treeSway(g, x);
   const w = tall >= 30 ? 3 : 2;
   const fork = Math.round(tall * 0.42);
   for (let dy = 0; dy < fork; dy += 1) {
@@ -1197,7 +1235,7 @@ function blackPine(g, p, s, b) {
   const { bark, pine } = g.pal;
   const x = p.x;
   const tall = treeRows(g, p, 48);
-  const sway = Math.round(Math.sin(g.time * 1.4 + x) * 0.6);
+  const sway = treeSway(g, x);
   const lean = (dy) => Math.round(Math.sin((dy / tall) * 5) * tall * 0.05);
   grown(g, s, () => {
     for (let dy = 0; dy < tall * 0.9; dy += 1) {
@@ -1511,51 +1549,69 @@ function drawShower(g, f, shower, pine, amount) {
   g.ctx.globalAlpha = 1;
 }
 
-// Hanabi: at night, once the town reaches the eighth watering, a firework goes up every 6 to 12 s
-// from behind the town. A shell climbs with a faint trail, then bursts into a round chrysanthemum
-// of sparks that spread, droop and fade; now and then a second ring bursts inside the first. They
-// stay to the sides of the sky, clear of the page centre. The level-8 charged watering's finale
-// fires a volley of four. A shell is { at, rise, x, y, from, r, n, tone, inner, spin }: its launch
-// time, its climb in seconds, where it bursts, where it rises from, its radius, its spark count,
-// its colour (an index into the palette's hanabi) and the inner ring's colour, or -1.
+// Hanabi: at night, once the town reaches the eighth watering, the sky is full of fireworks, near
+// and far. A shell climbs with a faint trail, then bursts into a round chrysanthemum of sparks that
+// spread, droop and fade; now and then a second ring bursts inside the first. Three distances:
+//   far   small, dim bursts far off, drawn behind the clouds and the mountains through the
+//         haze, often;
+//   mid   middle-sized bursts higher in the sky, every 3 to 6 s;
+//   near  big, bright bursts that light the sky round them, every 5 to 9 s.
+// They stay to the sides of the sky, clear of the page centre. The level-8 charged watering's
+// finale fires a volley. A shell is { size, at, rise, x, y, from, r, n, tone, inner, spin }: its
+// distance, launch time, climb in seconds, where it bursts, where it rises from, its radius, its
+// spark count, its colour (an index into the palette's hanabi) and the inner ring's colour, or -1.
 const HANABI_LIFE = 2.2; // seconds from the burst until the last spark is gone
 const HANABI_GLOW = 0.7; // seconds the burst lights the sky round it
+const HANABI_MAX = 14; // at most this many shells in the sky at once, so the sparks stay few
+// Per distance: radius (as a share of the sky's height, kept within [min, max] px), sparks, how
+// high it bursts (shares of the sky from the top), its opacity, its glow and how often it goes up.
+const HANABI = {
+  far: { r: [0.04, 4, 7], n: [12, 4], y: [0.28, 0.5], alpha: 0.75, glow: 0.03, every: [0.9, 1.4] },
+  mid: { r: [0.11, 7, 13], n: [20, 6], y: [0.12, 0.4], alpha: 1, glow: 0.06, every: [3, 3] },
+  near: { r: [0.17, 11, 21], n: [30, 8], y: [0.08, 0.3], alpha: 1, glow: 0.1, every: [5, 4] },
+};
 
-function hanabiShell(f, at) {
+const FAR = ["far"];
+const NEAR = ["mid", "near"];
+
+function hanabiShell(f, at, size) {
   const { cols, groundY, rand } = f;
-  const r = Math.round(clamp(groundY * 0.12, 7, 14) + rand() * 2);
+  const spec = HANABI[size];
+  const r = Math.round(clamp(groundY * spec.r[0], spec.r[1], spec.r[2]) + rand() * 2);
   const side = rand() < 0.5;
-  const x = Math.round(cols * (side ? 0.06 + rand() * 0.24 : 0.7 + rand() * 0.24));
+  const x = Math.round(cols * (side ? 0.05 + rand() * 0.25 : 0.7 + rand() * 0.25));
   const top = r + 3;
-  const y = Math.round(top + rand() * Math.max(2, groundY * 0.3 - top));
+  const y = Math.max(top, Math.round(groundY * (spec.y[0] + rand() * (spec.y[1] - spec.y[0]))));
   const pick = () => (rand() < 0.15 ? 4 + Math.floor(rand() * 2) : Math.floor(rand() * 4));
   return {
+    size,
     at,
-    rise: 1 + rand() * 0.5,
-    x,
+    rise: (size === "far" ? 0.8 : 1) + rand() * 0.5,
+    x: clamp(x, r + 1, cols - r - 2),
     y,
     from: x + Math.round((rand() - 0.5) * 8),
     r,
-    n: 18 + Math.floor(rand() * 8),
+    n: spec.n[0] + Math.floor(rand() * spec.n[1]),
     tone: pick(),
-    inner: rand() < 0.35 ? pick() : -1,
+    inner: rand() < (size === "far" ? 0.15 : 0.4) ? pick() : -1,
     spin: rand() * 6.28,
   };
 }
 
-// Launches one shell now (or after `delay` s), keeping only the shells still in the sky.
-function launchHanabi(f, fw, delay = 0) {
+// Launches one shell of the given distance now (or after `delay` s), keeping only the shells still
+// in the sky; with the sky full it waits for the next one.
+function launchHanabi(f, fw, size, delay = 0) {
   fw.shells = fw.shells.filter((s) => f.time < s.at + s.rise + HANABI_LIFE);
-  fw.shells.push(hanabiShell(f, f.time + delay));
+  if (fw.shells.length < HANABI_MAX) fw.shells.push(hanabiShell(f, f.time + delay, size));
 }
 
-function hanabiRing(g, s, a, r, n, [core, tip], spin) {
+function hanabiRing(g, s, a, r, n, [core, tip], spin, alpha) {
   const spread = 1 - Math.exp(-4 * a);
-  const fadeOut = clamp(1 - (a / HANABI_LIFE) ** 1.6, 0, 1);
+  const fadeOut = alpha * clamp(1 - (a / HANABI_LIFE) ** 1.6, 0, 1);
+  const droop = (s.size === "far" ? 1.5 : 3) * a * a;
   for (let k = 0; k < n; k += 1) {
     const ang = spin + (k / n) * 6.28;
     const reach = r * (0.85 + hash(k, s.x, s.n) * 0.25);
-    const droop = 3 * a * a;
     const x = s.x + Math.cos(ang) * reach * spread;
     const y = s.y + Math.sin(ang) * reach * spread + droop;
     // A short tail back toward the centre, then the spark.
@@ -1569,18 +1625,35 @@ function hanabiRing(g, s, a, r, n, [core, tip], spin) {
   }
 }
 
-function drawHanabi(g, f, fw) {
-  const tones = g.pal.hanabi;
+// The far shells' colours, pulled toward the night haze, worked out once per palette.
+const hazedHanabi = new WeakMap();
+function hanabiTones(pal, size) {
+  if (size !== "far") return pal.hanabi;
+  let tones = hazedHanabi.get(pal);
+  if (!tones) {
+    tones = pal.hanabi.map((pair) => pair.map((c) => mix(c, pal.haze, 0.25)));
+    hazedHanabi.set(pal, tones);
+  }
+  return tones;
+}
+
+// Draws the shells of the distances in `sizes`: the far ones behind the mountains, the rest in
+// front of the plants.
+function drawHanabi(g, f, fw, sizes) {
   for (const s of fw.shells) {
+    if (!sizes.includes(s.size ?? "mid")) continue;
+    const tones = hanabiTones(g.pal, s.size);
+    const alpha = HANABI[s.size ?? "mid"].alpha;
     const t = f.time - s.at;
     if (t < 0) continue;
     if (t < s.rise) {
       // The climb: a bright head easing to a stop, trailing three fading sparks.
       const ease = (u) => 1 - (1 - u) ** 2;
+      const from = s.size === "far" ? s.y + 30 : f.groundY - 14;
       for (let i = 3; i >= 0; i -= 1) {
         const u = ease(clamp((t - i * 0.05) / s.rise, 0, 1));
-        g.ctx.globalAlpha = i ? 0.5 - i * 0.12 : 1;
-        const y = Math.round(f.groundY - 14 + (s.y - f.groundY + 14) * u);
+        g.ctx.globalAlpha = alpha * (i ? 0.5 - i * 0.12 : 1);
+        const y = Math.round(from + (s.y - from) * u);
         const x = Math.round(s.from + (s.x - s.from) * u + Math.sin(t * 9) * 0.4);
         rect(g, tones[s.tone][i ? 1 : 0], x, y, 1, 1);
       }
@@ -1588,24 +1661,27 @@ function drawHanabi(g, f, fw) {
     }
     const a = t - s.rise;
     if (a >= HANABI_LIFE) continue;
-    hanabiRing(g, s, a, s.r, s.n, tones[s.tone], s.spin);
-    if (s.inner >= 0 && a > 0.15) hanabiRing(g, s, a - 0.15, s.r * 0.5, Math.round(s.n * 0.6), tones[s.inner], -s.spin);
+    hanabiRing(g, s, a, s.r, s.n, tones[s.tone], s.spin, alpha);
+    if (s.inner >= 0 && a > 0.15) {
+      hanabiRing(g, s, a - 0.15, s.r * 0.5, Math.round(s.n * 0.6), tones[s.inner], -s.spin, alpha);
+    }
   }
   g.ctx.globalAlpha = 1;
 }
 
 // The burst's light: a soft glow round each fresh burst, laid over the clouds, the far castle and
-// the giant pine behind it, so they catch the colour for a moment.
-function drawHanabiGlow(g, f, fw) {
+// the giant pine behind it, so they catch the colour for a moment. The near bursts light the most.
+function drawHanabiGlow(g, f, fw, sizes) {
   for (const s of fw.shells) {
+    if (!sizes.includes(s.size ?? "mid")) continue;
     const a = f.time - s.at - s.rise;
     if (a < 0 || a >= HANABI_GLOW) continue;
-    const strength = 1 - a / HANABI_GLOW;
-    const colour = g.pal.hanabi[s.tone][0];
+    const strength = (1 - a / HANABI_GLOW) * HANABI[s.size ?? "mid"].glow;
+    const colour = hanabiTones(g.pal, s.size)[s.tone][0];
     // Three soft round layers, each one smaller and brighter toward the burst.
     for (let ring = 3; ring >= 1; ring -= 1) {
       const rr = Math.round(s.r * (0.9 + ring * 0.7));
-      g.ctx.globalAlpha = strength * 0.06;
+      g.ctx.globalAlpha = strength;
       for (let dy = -rr; dy <= rr; dy += 1) {
         const half = Math.round(Math.sqrt(rr * rr - dy * dy));
         rect(g, colour, s.x - half, s.y + dy, half * 2 + 1, 1);
@@ -1659,21 +1735,108 @@ function hatFlight(f, hat) {
   };
 }
 
+// The ninjas: from the fifth watering, by night, every 20 to 40 s a ninja sprints across the town
+// from one edge to the other, and now and then a second one follows close behind. Each leaps once
+// or twice on the way, a tucked forward somersault high over the street, lands in a crouch and runs
+// on. By day they are gone. A ninja is { active, x, dir, pose, c, u, lift, ran, leaps, high }: where
+// he is, his pose ("run", "jump" or "land"), his stride clock, how far through the leap, how high
+// he is off the ground, how far he has run, where along his run he leaps, and how high he goes.
+const NINJA_SPEED = 44; // px a second: the fastest thing on the ground
+const NINJA_STRIDE = 9; // px a running stride
+const NINJA_AIR = 0.9; // seconds in the air
+const NINJA_CROUCH = 0.18; // seconds crouched after landing
+
+function restingNinja() {
+  return { active: false, x: -100, dir: 1, pose: "run", c: 0, u: 0, lift: 0, ran: 0, leaps: [], high: 0 };
+}
+
+function startNinja(f, n, dir, x) {
+  const run = f.cols + 30;
+  const leaps = f.rand() < 0.45 ? [0.2 + f.rand() * 0.2, 0.6 + f.rand() * 0.2] : [0.3 + f.rand() * 0.4];
+  Object.assign(n, restingNinja(), {
+    active: true,
+    dir,
+    x,
+    c: f.rand(),
+    leaps: leaps.map((share) => Math.abs(x - (dir > 0 ? -10 : f.cols + 10)) + share * run),
+  });
+}
+
+function stepNinja(f, n, dt) {
+  if (!n.active) return;
+  const speed = n.pose === "land" ? NINJA_SPEED * 0.5 : NINJA_SPEED;
+  n.x += n.dir * speed * dt;
+  n.ran += speed * dt;
+  if (n.pose === "jump") {
+    n.u = (f.time - n.leapAt) / NINJA_AIR;
+    if (n.u >= 1) {
+      n.pose = "land";
+      n.lift = 0;
+      n.landed = f.time;
+    } else {
+      n.lift = 4 * n.high * n.u * (1 - n.u);
+    }
+  } else if (n.pose === "land") {
+    if (f.time - n.landed > NINJA_CROUCH) n.pose = "run";
+  } else {
+    n.c += (speed * dt) / NINJA_STRIDE;
+    if (n.leaps.length && n.ran >= n.leaps[0]) {
+      n.leaps.shift();
+      n.pose = "jump";
+      n.leapAt = f.time;
+      n.u = 0;
+      n.high = Math.min(16 + f.rand() * 8, f.groundY * 0.3);
+    }
+  }
+  if ((n.dir > 0 && n.x > f.cols + 14) || (n.dir < 0 && n.x < -14)) n.active = false;
+}
+
+function runNinjas(f, dt) {
+  const { ninja, ninjaPartner } = f.extra;
+  const out = isNight(f) && f.stage >= 5;
+  if (!out) {
+    ninja.active = false;
+    ninjaPartner.active = false;
+  }
+  tickTimer(
+    f,
+    ninja,
+    [20, 20],
+    () => {
+      const dir = f.rand() < 0.5 ? 1 : -1;
+      const x = dir > 0 ? -10 : f.cols + 10;
+      startNinja(f, ninja, dir, x);
+      if (f.rand() < 0.35) startNinja(f, ninjaPartner, dir, x - dir * (16 + f.rand() * 14));
+    },
+    out && !ninja.active && !ninjaPartner.active,
+  );
+  stepNinja(f, ninja, dt);
+  stepNinja(f, ninjaPartner, dt);
+}
+
 // The townsfolk: who comes out, from which watering, how fast they walk, and whether they are
 // out by night. The first watering brings only animals; then one more person comes with each
 // watering. At the seventh the red samurai in his lacquered armour comes, and at the seventh and
 // eighth a second woman, child, merchant and farmer in other colours make the town busy. By night
-// only the women, the merchants and the samurai are out, the women and the merchants carrying
-// lanterns. On a phone only the first two are shown.
+// the town is quiet: only the woman, carrying a lantern, and the red samurai on his rounds are out.
+// On a phone only the first two are shown.
 const FOLK = [
   { kind: "child", label: "child with a pinwheel", arrives: 2, when: "day", speed: 10, walk: [2, 5] },
   { kind: "woman", label: "woman in a kimono with a parasol", arrives: 3, speed: 6, walk: [3, 7] },
   { kind: "farmer", label: "farmer with a hoe", arrives: 4, when: "day", phone: "hide", speed: 7, walk: [3, 7] },
-  { kind: "merchant", label: "merchant with a shoulder pole", arrives: 5, phone: "hide", speed: 8, walk: [3, 7] },
-  { kind: "samurai", label: "wandering samurai", arrives: 6, phone: "hide", speed: 9, walk: [4, 8] },
+  {
+    kind: "merchant",
+    label: "merchant with a shoulder pole",
+    arrives: 5,
+    when: "day",
+    phone: "hide",
+    speed: 8,
+    walk: [3, 7],
+  },
+  { kind: "samurai", label: "wandering samurai", arrives: 6, when: "day", phone: "hide", speed: 9, walk: [4, 8] },
   { kind: "redsamurai", label: "red samurai in lacquered armour", arrives: 7, phone: "hide", speed: 7, walk: [4, 9] },
 ];
-const LANTERN_FOLK = new Set(["woman", "merchant"]);
+const LANTERN_FOLK = new Set(["woman"]);
 
 // The second townsfolk: the same people in other colours, [light, dark] palette changes.
 const MORE_FOLK = [
@@ -1681,6 +1844,7 @@ const MORE_FOLK = [
     kind: "woman",
     label: "second woman, in a teal kimono",
     arrives: 7,
+    when: "day",
     speed: 5,
     walk: [3, 6],
     colours: [
@@ -1701,6 +1865,7 @@ const MORE_FOLK = [
     kind: "merchant",
     label: "second merchant, in green",
     arrives: 8,
+    when: "day",
     speed: 7,
     walk: [3, 7],
     colours: [{ indigo: ["#7cc48a", "#56a066", "#3c7a4c"] }, { indigo: ["#4a7a6a", "#3a6256", "#2a4a42"] }],
@@ -1947,33 +2112,57 @@ const animals = [
 
 const extras = runCast(
   [
+    drawStep(
+      "fireworks-far",
+      (g, f) => {
+        if (f.reduced || f.stage < 8 || !isNight(f)) return;
+        drawHanabiGlow(g, f, f.extra.fireworks, FAR);
+        drawHanabi(g, f, f.extra.fireworks, FAR);
+      },
+      { back: true },
+    ),
     drawStep("fireworks", (g, f) => {
       if (f.reduced || f.stage < 8 || !isNight(f)) return;
-      drawHanabiGlow(g, f, f.extra.fireworks);
-      drawHanabi(g, f, f.extra.fireworks);
+      drawHanabiGlow(g, f, f.extra.fireworks, NEAR);
+      drawHanabi(g, f, f.extra.fireworks, NEAR);
     }),
     {
-      label: "hanabi fireworks over the town (night)",
+      label: "hanabi fireworks over the town, near and far (night)",
       kind: "effect",
-      layer: "in front of the plants, behind the animals",
+      layer: "far ones behind the mountains; near ones in front of the plants, behind the animals",
       arrives: 8,
-      fixed: "one shell every 6 to 12 s, and a volley of four at the full watering's finale",
-      sprites: ["fireworks"],
+      fixed:
+        "far shells every 1 to 2 s, middle ones every 3 to 6 s, big near ones every 5 to 9 s, " +
+        "at most 14 at once, and a volley at the full watering's finale",
+      sprites: ["fireworks", "fireworks-far"],
     },
     ...animals,
     ...birds,
     ...townsfolk,
+    drawStep("ninja", (g, f) => {
+      for (const n of [f.extra.ninja, f.extra.ninjaPartner]) {
+        if (n.active && n.x > -12 && n.x < f.cols + 12) ninjaAt(g, n, f.time);
+      }
+    }),
+    {
+      label: "ninja sprinting across and leaping (night)",
+      kind: "animal",
+      family: "townsfolk",
+      presence: ["ninja", "ninjaPartner"],
+      sprites: ["ninja", "ninja-jump", "ninja-flip", "ninja-land"],
+    },
+    // The sakura storm and the pine's shower are daytime: at night the sky is the fireworks'.
     drawStep("sakura-storm", (g, f) => {
       if (f.stage >= 2 && !isNight(f)) drawPetals(g, f, f.extra.petals);
     }),
     drawStep("blossom-shower", (g, f) => {
       const pine = f.extra.pine;
-      if (f.reduced || f.stage < 8 || !pine) return;
+      if (f.reduced || f.stage < 8 || !pine || isNight(f)) return;
       const amount = smooth(clamp(pine.shown - 7, 0, 1));
       if (amount > 0) drawShower(g, f, f.extra.shower, pine, amount);
     }),
     {
-      label: "blossom shower from the giant pine",
+      label: "blossom shower from the giant pine (day)",
       kind: "effect",
       layer: "in front of the plants",
       arrives: 8,
@@ -2047,14 +2236,27 @@ const extras = runCast(
           ph: rand() * 6.28,
         })),
         hat: { next: (f.time ?? 0) + 14, start: -Infinity, dir: 1, y: 0.3 },
-        fireworks: { next: (f.time ?? 0) + 3, shells: [], volley: null },
+        fireworks: {
+          next: (f.time ?? 0) + 3,
+          far: { next: (f.time ?? 0) + 1 },
+          near: { next: (f.time ?? 0) + 5 },
+          shells: [],
+          volley: null,
+        },
+        ninja: { next: (f.time ?? 0) + 6, ...restingNinja() },
+        ninjaPartner: restingNinja(),
       };
     },
+    // Redrawn at the quick pace while anything flies or runs across: the sakura storm by day, the
+    // hat, the fireworks and the ninjas. The still scenery is kept as bitmaps, so it costs little.
     busy(f) {
-      const fw = f.extra?.fireworks;
-      return Boolean(fw?.shells.some((s) => f.time < s.at + s.rise + HANABI_LIFE));
+      const x = f.extra;
+      if (!x) return false;
+      if (f.stage >= 2 && !isNight(f)) return true;
+      if (x.ninja.active || x.ninjaPartner.active || hatFlight(f, x.hat)) return true;
+      return x.fireworks.shells.some((s) => f.time < s.at + s.rise + HANABI_LIFE);
     },
-    update(f) {
+    update(f, dt) {
       // The sparrows come to their roof from the fourth watering, by day, once it is built.
       const roofed = !isNight(f) && f.stage >= 4 && sparrowRoof(f) !== null;
       for (const s of f.extra.sparrows) {
@@ -2074,13 +2276,18 @@ const extras = runCast(
       );
       const fw = f.extra.fireworks;
       const sky = f.stage >= 8 && isNight(f) && !f.reduced;
-      tickTimer(f, fw, [6, 6], () => launchHanabi(f, fw), sky);
-      // The full watering's finale: a volley of four as its jets go up, once per release.
+      tickTimer(f, fw, HANABI.mid.every, () => launchHanabi(f, fw, "mid"), sky);
+      tickTimer(f, fw.far, HANABI.far.every, () => launchHanabi(f, fw, "far"), sky);
+      tickTimer(f, fw.near, HANABI.near.every, () => launchHanabi(f, fw, "near"), sky);
+      // The full watering's finale: a volley as its jets go up, once per release.
       const jet = f.fountain;
       if (sky && jet?.level === 8 && jet.jetting && fw.volley !== jet.start) {
         fw.volley = jet.start;
-        for (let i = 0; i < 4; i += 1) launchHanabi(f, fw, i * 0.35);
+        ["near", "mid", "far", "near", "far", "mid"].forEach((size, i) => {
+          launchHanabi(f, fw, size, i * 0.3);
+        });
       }
+      runNinjas(f, dt);
     },
   },
 );
@@ -2105,19 +2312,33 @@ const SPRITES = {
   fireworks: (g) => {
     const f = { cols: g.cols, groundY: g.groundY, time: 2, theme: g.theme };
     const shell = {
+      size: "near",
       at: 0,
       rise: 1,
       x: Math.round(g.cols / 2),
-      y: 14,
+      y: 16,
       from: 30,
-      r: 10,
-      n: 22,
+      r: 14,
+      n: 32,
       tone: 0,
       inner: 2,
       spin: 0,
     };
-    drawHanabi(g, f, { shells: [shell, { ...shell, at: 1.4, x: shell.x - 18, tone: 1, inner: -1 }] });
+    const mid = { ...shell, size: "mid", at: 1.4, x: shell.x - 20, r: 9, n: 22, tone: 1, inner: -1 };
+    const fw = { shells: [shell, mid] };
+    drawHanabiGlow(g, f, fw, NEAR);
+    drawHanabi(g, f, fw, NEAR);
   },
+  "fireworks-far": (g) => {
+    const f = { cols: g.cols, groundY: g.groundY, time: 2, theme: g.theme };
+    const shell = { size: "far", at: 0, rise: 1, x: 24, y: 30, from: 24, r: 6, n: 14, tone: 3, inner: -1, spin: 0 };
+    drawHanabi(g, f, { shells: [shell, { ...shell, at: 0.6, x: 50, y: 34, tone: 4, r: 5 }] }, FAR);
+  },
+  ninja: (g, frame) => ninjaAt(g, walk(frame, { c: frame.phase }), frame.time ?? 0),
+  "ninja-jump": (g, frame) => ninjaAt(g, walk(frame, { pose: "jump", u: 0.1, lift: 4 }), 0),
+  "ninja-flip": (g, frame) =>
+    ninjaAt(g, walk(frame, { pose: "jump", u: 0.2 + 0.6 * ((frame.phase ?? 0) % 1), lift: 12 }), 0),
+  "ninja-land": (g, frame) => ninjaAt(g, walk(frame, { pose: "land" }), 0),
   "straw-hat": (g, frame) => drawHat(g, 30, 30, frame.phase ?? 0),
   "blossom-shower": (g) => {
     const f = { cols: g.cols, groundY: g.groundY, time: 1.5, theme: g.theme };
@@ -2218,31 +2439,34 @@ export default {
     bamboo: 2,
     tuft: 1.5,
   },
+  // Everything that stands still once grown is kept as a bitmap (stillPaint), and the trees by the
+  // pixel their crowns sway, so a frame lays a few hundred bitmaps instead of tens of thousands of
+  // pixels. The falls, the bamboo and the grass move every pixel, so they are drawn each frame.
   paint: {
     cloudFar,
     cloudMid,
     cloudNear,
-    needle,
-    karst,
-    rangeFar: distant(rangeFar, 0.12),
-    ridge,
-    hillMid,
-    foothill,
-    farHouse: distant(farHouse, 0.1),
-    pagoda,
-    spire,
-    cliff: distant(cliff),
-    giantPine: distant(giantPine),
-    castle: distant(castle),
+    needle: stillPaint(needle),
+    karst: stillPaint(karst),
+    rangeFar: stillPaint(distant(rangeFar, 0.12)),
+    ridge: stillPaint(ridge),
+    hillMid: stillPaint(hillMid),
+    foothill: stillPaint(foothill),
+    farHouse: stillPaint(distant(farHouse, 0.1)),
+    pagoda: stillPaint(pagoda),
+    spire: stillPaint(spire),
+    cliff: stillPaint(distant(cliff)),
+    giantPine: stillPaint(distant(giantPine), (g) => pineSway(g)),
+    castle: stillPaint(distant(castle)),
     falls: distant(falls),
-    shrine: distant(shrine),
-    bridge: distant(bridge),
-    machiya,
-    minka,
-    toro,
-    sakura,
-    momiji,
-    blackPine,
+    shrine: stillPaint(distant(shrine)),
+    bridge: stillPaint(distant(bridge)),
+    machiya: stillPaint(machiya),
+    minka: stillPaint(minka),
+    toro: stillPaint(toro),
+    sakura: stillPaint(sakura, (g, p) => treeSway(g, p.x)),
+    momiji: stillPaint(momiji, (g, p) => treeSway(g, p.x)),
+    blackPine: stillPaint(blackPine, (g, p) => treeSway(g, p.x)),
     bamboo,
     tuft,
   },
