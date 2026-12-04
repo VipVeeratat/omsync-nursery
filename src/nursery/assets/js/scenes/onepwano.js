@@ -11,6 +11,8 @@
 // Every piece is its own plant kind, so each shows, and can be edited, on its own in the studio.
 // Townsfolk of old Japan walk and rest in the town (kit/townsfolk.js); by night only two are out,
 // and now and then a kunoichi in pink flees over the roofs and the sakura with ninjas on her heels.
+// Once in a while by day the temple bell beside the cliff shrine rings three times and an oiran
+// procession crosses the town while the townsfolk step aside to watch.
 
 import { canidAt, settleCanid } from "../kit/canid.js";
 import { doing, fidget, isNight, percher, wander } from "../kit/critters.js";
@@ -44,7 +46,7 @@ import {
   SPECIES as SMALL,
   SMALL_MOVES,
 } from "../kit/smallbird.js";
-import { ninjaAt, TOWNSFOLK_CYCLE, TOWNSFOLK_STRIDE, townsfolkAt } from "../kit/townsfolk.js";
+import { ninjaAt, processionAt, TOWNSFOLK_CYCLE, TOWNSFOLK_STRIDE, townsfolkAt } from "../kit/townsfolk.js";
 
 const CLIFF_ROWS = 34; // the dark cliff under the castle
 const SHRINE_ROWS = 18; // the shrine's floor, above the cliff's foot
@@ -146,6 +148,14 @@ const LIGHT = {
   glint: "#ffffff",
   kunoichi: ["#ffb0d4", "#f06aa8", "#b83c78"],
   kunoichiSash: ["#fff0f6", "#e0c0d8"],
+  oiran: ["#ffd0dc", "#f7a3b8", "#d97894"],
+  oiranHem: ["#f4dcff", "#b07ad8", "#7c4aa8"],
+  oiranRobe: ["#f0645c", "#d23c3c", "#9e2632"],
+  oiranLining: ["#7a3c9c", "#4e2470"],
+  bell: ["#8c8f6a", "#5e6a4c", "#3c4632"],
+  oiranGloss: "#6a6080",
+  oiranCloud: ["#ffe680", "#f0c040"],
+  oiranObi: ["#a8e07a", "#62b04a", "#3c7e34", "#4a78d8"],
   // The animals: a red fox, sika deer and Japanese macaques.
   fox: ["#e0742e", "#2b2420", "#fbf3e6", "#2b2420", "#fbf3e6"],
   canid: { R: "#6e2c2c", howl: "#5f6f84", dark: false },
@@ -282,6 +292,14 @@ const DARK = {
   glint: "#eaf6ff",
   kunoichi: ["#ffa8d2", "#e05ea2", "#a03676"],
   kunoichiSash: ["#fbe0f0", "#d0a8c8"],
+  oiran: ["#d8a8c0", "#b8809c", "#94607e"],
+  oiranHem: ["#c8b0e0", "#8a64b0", "#62448a"],
+  oiranRobe: ["#b84a4c", "#963036", "#6c2028"],
+  oiranLining: ["#5c3078", "#3a1c54"],
+  bell: ["#70766a", "#525a4c", "#383e36"],
+  oiranGloss: "#4e4664",
+  oiranCloud: ["#d8c070", "#b89838"],
+  oiranObi: ["#86b868", "#4e8c40", "#30642c", "#3c5ea8"],
   fox: ["#c8683a", "#241c1e", "#ddd4c8", "#241c1e", "#ddd4c8"],
   canid: { R: "#3a2226", howl: "#e4ecf8", dark: true },
   sika: ["#8a5a3a", "#4a3022", "#d8ccba", "#bca88a"],
@@ -990,6 +1008,16 @@ function falls(g, p, s, base) {
       if (hash(dx, Math.floor(t * 4), 6) < 0.75) rect(g, w[0], p.x + dx, base - 1, 1, 1);
       rect(g, w[1], p.x + dx, base, 1, 1);
     }
+    // After the temple bell rings, the mist at the foot of the falls glimmers.
+    if (p.glimmer > 0) {
+      const tick = Math.floor(t * 6);
+      for (let i = 0; i < 18; i += 1) {
+        if (hash(i, tick, 11) > p.glimmer * 0.7) continue;
+        const dx = Math.round((hash(i, 3, 12) - 0.5) * 34);
+        const dy = Math.round(hash(i, tick >> 1, 13) * 9);
+        rect(g, i % 3 ? g.pal.glint : g.pal.gold, p.x + dx, base - 1 - dy, 1, 1);
+      }
+    }
   });
 }
 
@@ -1012,7 +1040,57 @@ function shrine(g, p, s, base) {
     rect(g, glow ?? red[2], cx - 1, y - 5, 3, 3);
     roof(g, cx, y - 7, 8, null);
     rect(g, gold, cx, y - 10, 1, 1);
+    bellTower(g, cx + 12, y, p.bell);
   });
+}
+
+// The bell tower (shoro) on a ledge beside the shrine, at the cliff's edge: the shrine's red-railed
+// floor runs out to it, and under a small turned-up roof on two red posts hangs a great bronze
+// temple bell, green with age. Beside it the striker, a log on two ropes, waits to swing into the
+// bell's side. `bell` is { swing, off }: how far the bell's mouth swings (-1 to 1) and how far
+// the log hangs back from it (0 as it strikes, 1 at rest, up to 4 drawn back), or null at rest.
+function bellTower(g, bx, y, bell) {
+  const { red, roof: r, gold, wood, bell: bronze } = g.pal;
+  const swing = bell?.swing ?? 0;
+  const off = bell?.off ?? 1;
+  // The floor and its rail, out from the shrine's.
+  rect(g, red[1], bx - 4, y, 12, 1);
+  rect(g, red[2], bx - 4, y + 1, 12, 1);
+  rect(g, red[0], bx - 4, y - 2, 12, 1);
+  for (let dx = -1; dx <= 7; dx += 4) rect(g, red[0], bx + dx, y - 1, 1, 1);
+  // The posts and the beam the bell and the log hang from.
+  rect(g, red[1], bx - 3, y - 9, 1, 7);
+  rect(g, red[2], bx + 7, y - 9, 1, 7);
+  rect(g, wood[2], bx - 3, y - 9, 11, 1);
+  // The roof: a dark eave, sloping faces, upturned ends with gold tips.
+  const rx = bx + 2;
+  rect(g, r[3], rx - 6, y - 10, 13, 1);
+  rect(g, r[2], rx - 5, y - 11, 11, 1);
+  rect(g, r[1], rx - 3, y - 12, 7, 1);
+  rect(g, r[0], rx - 1, y - 13, 3, 1);
+  for (const d of [-1, 1]) {
+    rect(g, r[2], rx + d * 7, y - 11, 1, 1);
+    rect(g, gold, rx + d * 8, y - 12, 1, 1);
+  }
+  // The bell: a rounded crown on its hanger, a tall body lit on the left, its mouth flared, the
+  // lower part swinging with the strike.
+  rect(g, wood[2], bx, y - 8, 1, 1);
+  rect(g, bronze[1], bx - 1, y - 7, 3, 1);
+  rect(g, bronze[0], bx - 1, y - 7, 1, 1);
+  for (let dy = 6; dy >= 3; dy -= 1) {
+    const s = dy <= 4 ? swing : 0;
+    rect(g, bronze[0], bx - 2 + s, y - dy, 1, 1);
+    rect(g, bronze[1], bx - 1 + s, y - dy, 3, 1);
+    rect(g, bronze[2], bx + 2 + s, y - dy, 1, 1);
+  }
+  rect(g, gold, bx + 1, y - 5, 1, 1); // the boss the log strikes
+  rect(g, bronze[2], bx - 3 + swing, y - 3, 1, 1);
+  rect(g, bronze[2], bx + 3 + swing, y - 3, 1, 1);
+  // The striker: a log on two ropes from the beam, its end toward the bell.
+  const front = bx + 3 + off;
+  for (const lx of [front, front + 2]) rect(g, wood[1], lx, y - 8, 1, 2);
+  rect(g, wood[0], front, y - 6, 3, 1);
+  rect(g, wood[2], front, y - 5, 3, 1);
 }
 
 // A red arched bridge from the cliff's foot out to a red torii with two lanterns. p.dir is -1 to
@@ -1948,6 +2026,160 @@ function drawShuriken(g, f, star) {
   for (const [dx, dy] of arms) rect(g, lit, x + dx, y + dy, 1, 1);
 }
 
+// The oiran procession: once in a while by day, from the sixth watering, every three to five
+// minutes, the temple bell in the tower beside the cliff shrine rings three slow strikes. With each
+// the striker log draws back and swings into the bell, the bell sways, rings of its sound spread
+// through the sky and the mist at the falls glimmers. At the third the townsfolk step back off the
+// street, stop and turn to watch, and the procession comes in from one edge and crosses the whole
+// town at a stately pace: a lantern bearer, the kamuro ringing her hand bell, the oiran in her
+// figure-eight step under the red parasol, and the parasol bearer behind her, with petals drifting
+// down round her. When the last of them has gone the town walks on. Night ends it.
+//
+// The bell is the trigger, kept apart from the walk: bellAt(t) says how the bell and its log hang
+// t seconds into the event, and the walk starts at PROCESSION_ENTERS. f.extra.procession is
+// { next, active, t0, dir, x }: x is where the oiran is.
+const BELL_STRIKES = [0.8, 2.6, 4.4]; // s into the event
+const BELL_PULL = 0.7; // s the log takes to draw back and swing in
+const BELL_RING = 1.6; // s a ring of sound spreads
+const PROCESSION_ENTERS = 5.6; // s into the event
+const PROCESSION_SPEED = 6; // px a second: the slowest walk in the town
+const RETINUE = [
+  ["lantern", 34],
+  ["kamuro", 20],
+  ["oiran", 0],
+  ["parasol", -14],
+];
+const PROCESSION_LEAD = 46; // px from the oiran to past the lantern bearer's front
+const PROCESSION_TAIL = 30; // px from the oiran to past the parasol bearer's back
+
+// The bell t seconds into the event: { swing, off } (see bellTower), or null once it has stilled.
+function bellAt(t) {
+  if (t < 0 || t > BELL_STRIKES[2] + 2.5) return null;
+  let off = 1;
+  let swing = 0;
+  for (const at of BELL_STRIKES) {
+    const u = (t - (at - BELL_PULL)) / BELL_PULL;
+    if (u >= 0 && u < 0.6) off = 1 + Math.round((3 * u) / 0.6);
+    else if (u >= 0.6 && u < 1) off = Math.round(4 * (1 - (u - 0.6) / 0.4));
+    else if (t >= at && t < at + 0.25) off = 2;
+    const d = t - at;
+    if (d >= 0 && d < 2.5) swing = clamp(Math.round(Math.sin(d * 7) * 1.4 * Math.exp(-1.5 * d)), -1, 1);
+  }
+  return { swing, off };
+}
+
+function procession(f) {
+  return f.extra.procession;
+}
+
+function proceeding(f) {
+  const pr = procession(f);
+  return pr.active ? f.time - pr.t0 : null;
+}
+
+// Where the oiran is t seconds into the event: off the page at the edge they enter from, then on
+// along the street.
+function oiranX(f, pr, t) {
+  const start = pr.dir > 0 ? -PROCESSION_LEAD : f.cols + PROCESSION_LEAD;
+  return start + pr.dir * Math.max(0, t - PROCESSION_ENTERS) * PROCESSION_SPEED;
+}
+
+function startProcession(f) {
+  const pr = procession(f);
+  pr.active = true;
+  pr.t0 = f.time;
+  pr.dir = f.rand() < 0.5 ? 1 : -1;
+  pr.x = oiranX(f, pr, 0);
+}
+
+function runProcession(f) {
+  const pr = procession(f);
+  const out = !isNight(f) && f.stage >= 6;
+  if (!out) pr.active = false;
+  tickTimer(f, pr, [180, 120], () => startProcession(f), out && !pr.active);
+  const t = proceeding(f);
+  if (t !== null) {
+    pr.x = oiranX(f, pr, t);
+    const gone = pr.dir > 0 ? pr.x - PROCESSION_TAIL > f.cols : pr.x + PROCESSION_TAIL < 0;
+    if (gone) pr.active = false;
+  }
+  // The bell and the mist, on their plants.
+  const now = proceeding(f);
+  for (const p of f.plants) {
+    if (p.kind === "shrine") p.bell = now === null ? null : bellAt(now);
+    if (p.kind === "falls") {
+      p.glimmer = now === null ? 0 : clamp(Math.min(now - BELL_STRIKES[0], PROCESSION_ENTERS + 3 - now) / 1.5, 0, 1);
+    }
+  }
+}
+
+// The townsfolk watch from the bell's third strike until the procession has gone: each steps back
+// two rows off the street, stops and turns toward the oiran; after it, each steps back down and
+// walks on. Called after the walker's own step; x0 is where it was before the step.
+function watchProcession(f, w, dt, x0) {
+  const t = proceeding(f);
+  const watching = t !== null && t >= BELL_STRIKES[2];
+  if (watching) {
+    w.x = x0;
+    if (w.state === "walk") w.state = "sit";
+    w.timer = Math.max(w.timer, 1.5);
+    const pr = procession(f);
+    if (Math.abs(pr.x - w.x) > 3) w.dir = pr.x > w.x ? 1 : -1;
+  }
+  w.aside = clamp((w.aside ?? 0) + (watching ? dt : -dt) * 4, 0, 2);
+  w.y = w.aside > 0 ? f.groundY + 7 - Math.round(w.aside) : undefined;
+}
+
+// The rings of the bell's sound, spreading out from the tower through the sky.
+function drawBellRing(g, bx, by, d) {
+  const u = d / BELL_RING;
+  const r = 3 + u * 24;
+  const n = Math.round(r * 4);
+  g.ctx.globalAlpha = 0.9 * (1 - u);
+  for (let i = 0; i < n; i += 1) {
+    if (i % 3 === 2) continue;
+    const a = (i / n) * Math.PI * 2;
+    rect(g, g.pal.gold, Math.round(bx + Math.cos(a) * r), Math.round(by + Math.sin(a) * r * 0.75), 1, 1);
+  }
+  g.ctx.globalAlpha = 1;
+}
+
+function drawBellRings(g, f) {
+  const t = proceeding(f);
+  if (t === null) return;
+  const shrinePlant = f.plants.find((p) => p.kind === "shrine");
+  if (!shrinePlant) return;
+  const bx = shrinePlant.x + 12;
+  const by = f.groundY + 1 - SHRINE_ROWS - 5;
+  for (const at of BELL_STRIKES) {
+    const d = t - at;
+    if (d >= 0 && d < BELL_RING) drawBellRing(g, bx, by, d);
+  }
+}
+
+// The procession on the street, back to front, and the petals drifting round the oiran.
+function drawProcession(g, f) {
+  const t = proceeding(f);
+  if (t === null || t < PROCESSION_ENTERS) return;
+  const pr = procession(f);
+  const walked = (t - PROCESSION_ENTERS) * PROCESSION_SPEED;
+  for (const [kind, ahead] of [...RETINUE].reverse()) {
+    const x = pr.x + pr.dir * ahead;
+    if (x < -30 || x > f.cols + 30) continue;
+    const c = kind === "oiran" ? walked / 8 : walked / 6;
+    processionAt(g, { kind, x, dir: pr.dir, c, state: "walk", since: f.time - 10 }, f.time);
+  }
+  for (let i = 0; i < 10; i += 1) {
+    const fall = (i * 0.37 + f.time * 0.12) % 1;
+    const x = Math.round(pr.x + 4 + Math.sin(f.time * 0.9 + i * 1.7) * 12 + (i - 5) * 2);
+    const y = Math.round(f.groundY - 34 + fall * 40);
+    const flip = Math.sin(f.time * 3 + i) > 0;
+    g.ctx.globalAlpha = Math.min(1, (1 - fall) * 3);
+    rect(g, g.pal.petal[flip ? 0 : 1], x, y, flip ? 2 : 1, 1);
+  }
+  g.ctx.globalAlpha = 1;
+}
+
 // The townsfolk: who comes out, from which watering, how fast they walk, and whether they are
 // out by night. The first watering brings only animals; then one more person comes with each
 // watering. At the seventh the red samurai in his lacquered armour comes, and at the seventh and
@@ -2029,6 +2261,7 @@ function folkActor(folk, id) {
     phone: folk.phone ?? (folk.colours ? "hide" : "show"),
     move: { speed: folk.speed, stride: 6, sit: [2, 6], walk: folk.walk },
     strideSpec: [TOWNSFOLK_STRIDE[folk.kind], TOWNSFOLK_CYCLE],
+    step: watchProcession,
     draw: (g, w, f) => {
       const night = isNight(f);
       const near = g.pal;
@@ -2270,9 +2503,26 @@ const extras = runCast(
         "at most 20 at once, and a volley at the full watering's finale",
       sprites: ["fireworks", "fireworks-far"],
     },
+    drawStep("bell-ring", drawBellRings),
+    {
+      label: "temple bell ringing in its tower by the cliff shrine, heralding the procession",
+      kind: "effect",
+      layer: "in front of the plants, behind the animals",
+      arrives: 6,
+      fixed: "three strikes before each procession",
+      sprites: ["bell-ring"],
+    },
     ...animals,
     ...birds,
     ...townsfolk,
+    drawStep("procession", drawProcession),
+    {
+      label: "oiran procession: an oiran under a red parasol, her kamuro and bearers (day, rare)",
+      kind: "animal",
+      family: "townsfolk",
+      presence: ["procession"],
+      sprites: ["oiran", "kamuro", "lantern-bearer", "parasol-bearer"],
+    },
     drawStep("chase", (g, f) => {
       const { chase, chasers, shuriken } = f.extra;
       for (const n of [...chasers].reverse()) {
@@ -2388,17 +2638,18 @@ const extras = runCast(
           volley: null,
         },
         chase: { next: (f.time ?? 0) + 6, ...restingRunner("kunoichi") },
+        procession: { next: (f.time ?? 0) + 90, active: false, t0: 0, dir: 1, x: -100 },
         chasers: [0, 1, 2].map(() => restingRunner("ninja")),
         shuriken: { stars: [], due: 0 },
       };
     },
     // Redrawn at the quick pace while anything flies or runs across: the sakura storm by day, the
-    // hat, the fireworks and the ninjas. The still scenery is kept as bitmaps, so it costs little.
+    // hat, the fireworks, the ninjas and the procession. The still scenery is kept as bitmaps, so it costs little.
     busy(f) {
       const x = f.extra;
       if (!x) return false;
       if (f.stage >= 2 && !isNight(f)) return true;
-      if (x.chase.active || hatFlight(f, x.hat)) return true;
+      if (x.chase.active || x.procession.active || hatFlight(f, x.hat)) return true;
       return x.fireworks.shells.some((s) => f.time < s.at + s.rise + HANABI_LIFE);
     },
     update(f) {
@@ -2433,6 +2684,7 @@ const extras = runCast(
         });
       }
       runChase(f);
+      runProcession(f);
     },
   },
 );
@@ -2491,8 +2743,15 @@ const SPRITES = {
       [`${kind}-land`, (g, frame) => ninjaAt(g, walk(frame, { kind, pose: "land" }), 0)],
     ]),
   ),
+  ...Object.fromEntries(
+    ["oiran", "kamuro", "lantern", "parasol"].map((kind) => [
+      kind === "lantern" || kind === "parasol" ? `${kind}-bearer` : kind,
+      (g, frame) => processionAt(g, walk(frame, { kind, c: frame.phase }), frame.time ?? 0),
+    ]),
+  ),
   shuriken: (g, frame) => drawShuriken(g, { time: (frame.phase ?? 0) / 16 }, { x: 40, y: 30, dir: 1, at: 0 }),
   "straw-hat": (g, frame) => drawHat(g, 30, 30, frame.phase ?? 0),
+  "bell-ring": (g, frame) => drawBellRing(g, 30, 30, (frame.phase ?? 0.3) * BELL_RING),
   "blossom-shower": (g) => {
     const f = { cols: g.cols, groundY: g.groundY, time: 1.5, theme: g.theme };
     const pine = { x: 40, reach: 0.4, shown: 8 };
@@ -2612,7 +2871,7 @@ export default {
     giantPine: stillPaint(distant(giantPine), (g) => pineSway(g)),
     castle: stillPaint(distant(castle)),
     falls: distant(falls),
-    shrine: stillPaint(distant(shrine)),
+    shrine: stillPaint(distant(shrine), (_g, p) => (p.bell ? `${p.bell.swing}:${p.bell.off}` : "")),
     bridge: stillPaint(distant(bridge)),
     machiya: stillPaint(machiya),
     minka: stillPaint(minka),

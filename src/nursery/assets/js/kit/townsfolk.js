@@ -603,6 +603,207 @@ export function ninjaAt(g, n, time = g.time ?? 0) {
   flush(g, c, x, feet, dir);
 }
 
+// ---- The oiran procession ------------------------------------------------------------------------
+
+// An oiran dochu: an oiran, the star of the flower quarter, crosses the town at a stately pace,
+// with her retinue. Our oiran: a pink kimono with a white collar and lilac flowers on its hem and
+// sleeves, a green obi with a thin blue band tied in a big bow at the front, a long red outer robe
+// (uchikake) patterned with yellow clouds and lined in deep purple, trailing on the ground behind
+// her, white tabi on tall black lacquered geta, and her glossy black hair in a tall updo with gold
+// kanzashi pins, a pink flower and pins that dangle by her face. She walks the slow figure-eight
+// step, each foot swinging out and round, her body swaying with it. Before her a lantern bearer
+// carries a tall paper lantern on a pole and a kamuro, a little girl attendant in red, rings a
+// hand bell; behind her a bearer holds a big red parasol over her head.
+//
+// A scene's palette supplies oiran, oiranHem and oiranRobe ([light, base, shade] each), oiranLining
+// and oiranCloud ([light, base]), oiranObi ([light, base, shade, band]) and oiranGloss, and uses
+// skin, hair, obi, parasol, child, cloth, wood, lantern, indigo and glow.
+
+// The oiran's step: a slow figure-eight, one geta swinging out and forward in an arc while the
+// other holds, the body swaying a cell toward the stepping foot. ph is the step clock.
+function oiranStep(ph) {
+  const u = frac(ph);
+  const swing = Math.sin(u * TAU);
+  return {
+    near: [R(swing), R(Math.max(0, Math.sin(u * TAU * 2)) * 1)],
+    far: [R(-swing), 0],
+    sway: swing > 0.5 ? 1 : swing < -0.5 ? -1 : 0,
+  };
+}
+
+// The oiran, drawn in the townsfolk's compact build (like the kunoichi): a small head of three
+// rows (her lips, her eye, her hair) under a tall glossy updo, a slim body and tall geta. The art
+// is a grid, rows from her hair ornaments down to the ground, x from -7 at its first column, each
+// letter a colour (see oiranInk); her feet and the swing of her hem are drawn over it as she walks.
+// Behind her the red outer robe falls from her shoulders and trails on the ground, its purple
+// lining turned up at the back; a long sleeve hangs at her side; the green obi with its blue band
+// is tied in a big bow at the front.
+const OIRAN_ART = [
+  "......G.......", // 16  a gold pin through the knot, out behind
+  ".......g.HH.G.", // 15  the top knot, a pin in front
+  "........HhHHF.", // 14  the updo, a shine on it, a pink flower
+  ".......HHHHEg.", // 13  the side wings of her hair, her lash, a dangling pin
+  "........HHSEG.", // 12  her eye
+  "........HsSL..", // 11  her red lips
+  "......RRQQWQ..", // 10  the robe on her shoulders, the white collar
+  ".....RRQPPPW.N", // 9   the bow's upper loop
+  ".....RYPNNNNnN", // 8   the obi and its bow
+  ".....YYpBBBBB.", // 7   the blue band and the bow's knot
+  "....RRRpnnnnno", // 6
+  "....RYRVPVPP.o", // 5   the sleeve's lilac edge, flowers, the bow's tail
+  "...RYYRpPPVP..", // 4
+  "..RRRRRvvVvv..", // 3   the lilac hem
+  ".RRRRRRr......", // 2   the train behind her
+  "MRRRRRRr......", // 1
+  "MMmmmmmm......", // 0
+];
+
+function oiranInk(K) {
+  const [pk, pb, ps] = K.oiran;
+  const [hl, hb] = K.oiranHem;
+  const [, rb, rs] = K.oiranRobe;
+  const [gl, gb, gs, band] = K.oiranObi;
+  return {
+    H: K.hair[0],
+    h: K.oiranGloss,
+    E: K.hair[1],
+    G: K.obi[0],
+    g: K.obi[1],
+    F: pk,
+    f: pb,
+    S: K.skin[0],
+    s: K.skin[1],
+    L: K.parasol[1],
+    W: K.cloth[0],
+    Q: pk,
+    P: pb,
+    p: ps,
+    V: hl,
+    v: hb,
+    R: rb,
+    r: rs,
+    Y: K.oiranCloud[0],
+    M: K.oiranLining[0],
+    m: K.oiranLining[1],
+    N: gl,
+    n: gb,
+    o: gs,
+    B: band,
+  };
+}
+
+function drawOiran(c, K, ph, t) {
+  const st = oiranStep(ph);
+  const ink = oiranInk(K);
+  const top = OIRAN_ART.length - 1;
+  const dangle = Math.floor(t * 3) % 2;
+  OIRAN_ART.forEach((row, i) => {
+    const y = top - i;
+    const s = y === 3 || y === 4 ? st.sway : 0; // the hem swings with her step
+    for (let col = 0; col < row.length; col += 1) {
+      const ch = row[col];
+      if (ch === ".") continue;
+      // The dangling pins swing out a cell and back.
+      const dx = (ch === "g" || ch === "G") && y <= 13 && y >= 12 && col > 10 ? dangle : 0;
+      c.put(col - 7 + s + dx, y, ink[ch]);
+    }
+  });
+  // The tall geta: a lacquered sole on two teeth, a white tabi above each.
+  for (const [[dx, lift], near] of [
+    [st.far, false],
+    [st.near, true],
+  ]) {
+    const x = 1 + dx;
+    const col = near ? K.hair[0] : K.hair[1];
+    c.put(x, lift, col);
+    c.put(x + 2, lift, col);
+    for (let i = 0; i < 3; i += 1) c.put(x + i, lift + 1, col);
+    c.put(x + 1, lift + 2, K.cloth[near ? 0 : 1]);
+  }
+}
+
+// The kamuro: a little girl in a red kimono with a gold sash, her black hair cut in a bob, ringing
+// a small gold hand bell held out in front.
+function drawKamuro(c, K, p) {
+  const b = p.bob;
+  feet(c, p, 2, 1 + b, K.cloth, K.hair[0]);
+  block(c, 2, 1 + b, 4, 4, K.child);
+  for (let x = 2; x < 6; x += 1) c.put(x, 3 + b, K.obi[0]);
+  c.put(1, 3 + b, K.obi[1]); // the sash's bow at her back
+  head(c, K, p, 3, 5 + b, 3);
+  for (let x = 2; x <= 5; x += 1) c.put(x, 8 + b, K.hair[0]);
+  c.put(2, 6 + b, K.hair[0]);
+  const ring = Math.floor(p.t * 4) % 2;
+  c.put(6, 4 + b, K.skin[1]);
+  c.put(7, 4 + b + ring, K.obi[0]);
+  c.put(7, 3 + b + ring, K.obi[1]);
+}
+
+// A bearer: a man in an indigo happi coat and white headband. `what` is "lantern" (a tall paper
+// lantern hung from a pole he holds up in front, glowing in the dark) or "parasol" (a big red
+// parasol on a long pole, which he leans forward to hold over the oiran ahead of him).
+function drawBearer(c, K, p, what) {
+  const b = p.bob;
+  feet(c, p, 3, 3 + b, K.skin, K.straw[2]);
+  block(c, 2, 3 + b, 5, 6, K.indigo);
+  for (let x = 2; x < 7; x += 1) c.put(x, 5 + b, K.cloth[1]);
+  head(c, K, p, 3, 9 + b);
+  for (let x = 3; x < 6; x += 1) c.put(x + p.look, 11 + b, K.cloth[0]);
+  c.put(6, 7 + b, K.skin[1]); // his hands on the pole
+  if (what === "lantern") {
+    for (let y = 6 + b; y <= 16 + b; y += 1) c.put(7, y, K.wood[2]);
+    for (let x = 7; x <= 9; x += 1) c.put(x, 16 + b, K.wood[2]);
+    const sway = R(Math.sin(p.t * 2) * 0.5);
+    for (let y = 10 + b; y < 15 + b; y += 1) {
+      for (let x = 8; x <= 10; x += 1) {
+        const crest = y === 12 + b && x === 9;
+        c.put(
+          x + sway,
+          y,
+          y === 10 + b || y === 14 + b ? K.lantern[2] : crest ? K.parasol[1] : x === 10 ? K.lantern[1] : K.lantern[0],
+        );
+      }
+    }
+    c.put(9 + sway, 15 + b, K.wood[2]);
+    return;
+  }
+  // The parasol's pole slants forward from his hands, its canopy wide over the oiran's head.
+  line(c, 6, 7 + b, 14, 18 + b, K.wood[1]);
+  const cx = 15;
+  const top = 19 + b;
+  for (let x = cx - 9; x <= cx + 9; x += 1) c.put(x, top, (x - cx) % 3 === 0 ? K.parasol[2] : K.parasol[1]);
+  for (let x = cx - 7; x <= cx + 7; x += 1) c.put(x, top + 1, K.parasol[1]);
+  for (let x = cx - 4; x <= cx + 4; x += 1) c.put(x, top + 2, K.parasol[0]);
+  c.put(cx, top + 3, K.parasol[2]);
+  for (let x = cx - 8; x <= cx + 8; x += 4) c.put(x, top - 1, K.obi[1]); // gold tassels at the rim
+}
+
+// Draws one member of the procession m ({ kind: "oiran" | "kamuro" | "lantern" | "parasol", x,
+// dir, c, state }) on the ground (m.y, or seven rows into the soil like the townsfolk). m.c is
+// their step clock; the oiran's runs slowly, through her figure-eight step.
+export function processionAt(g, m, time = g.time ?? 0) {
+  if (g.trace) return g.trace.draw(processionAt, g, m, time);
+  const x = R(m.x);
+  const ground = m.y ?? g.groundY + 7;
+  const dir = m.dir ?? 1;
+  const c = canvas();
+  if (m.kind === "oiran") {
+    walkerShadow(g, x, ground, dir, -5, 8);
+    drawOiran(c, g.pal, m.c ?? m.phase ?? 0, time);
+  } else {
+    const p = poseOf({ ...m, kind: "woman" }, time);
+    walkerShadow(g, x, ground, dir, m.kind === "kamuro" ? 1 : 0, m.kind === "kamuro" ? 6 : 8);
+    if (m.kind === "kamuro") drawKamuro(c, g.pal, p);
+    else drawBearer(c, g.pal, p, m.kind);
+  }
+  flush(g, c, x, ground, dir);
+  if (m.kind === "lantern" && g.pal.glow) {
+    g.ctx.globalAlpha = 0.25;
+    rect(g, g.pal.glow, x + dir * 9 - 3, ground - 17, 7, 8);
+    g.ctx.globalAlpha = 1;
+  }
+}
+
 export const FAMILY = {
   id: "townsfolk",
   title: "Townsfolk",
@@ -611,5 +812,6 @@ export const FAMILY = {
   drivers: {
     townsfolkAt: { family: "townsfolk", role: "walker", member: (w) => w.kind },
     ninjaAt: { family: "townsfolk", role: "walker", member: (n) => n.kind ?? "ninja" },
+    processionAt: { family: "townsfolk", role: "walker", member: (m) => m.kind },
   },
 };
