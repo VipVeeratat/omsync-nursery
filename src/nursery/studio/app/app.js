@@ -10,6 +10,8 @@ if (!(await runHeadless(new URLSearchParams(location.search)))) {
     import("./ui/n-sprite.js"),
     import("./components/top-bar.js"),
     import("./components/scene-rail.js"),
+    import("./components/new-scene-dialog.js"),
+    import("./components/remove-scene-dialog.js"),
     import("./components/scene-view.js"),
     import("./components/board-view.js"),
     import("./components/family-view.js"),

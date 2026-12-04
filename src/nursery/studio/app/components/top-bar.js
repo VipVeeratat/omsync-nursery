@@ -1,5 +1,6 @@
 // The bar across the top: the app's name and the scene on show, the views of the centre, whether
-// the code on screen is current, the inbox and the theme.
+// the code on screen is current, the inbox and the theme. Beside the scene's name, a trash button
+// removes the scene; it shows only for a scene that is not yet committed (`removable`).
 import { act } from "../ui/action.js";
 import { css, html, LitElement, nothing } from "../ui/lit.js";
 import { shared } from "../ui/shared.js";
@@ -24,6 +25,7 @@ export class TopBar extends LitElement {
     theme: {},
     inbox: { type: Number },
     stale: { type: Boolean },
+    removable: { type: Boolean },
   };
 
   static styles = [
@@ -97,6 +99,13 @@ export class TopBar extends LitElement {
         )}
       </div>
       <span class="where">${this.heading}</span>
+      ${
+        this.removable
+          ? html`<button class="icon-btn" title="Remove this scene" aria-label="Remove this scene" @click=${() => act(this, "remove-scene")}>
+            <n-icon name="trash-2"></n-icon>
+          </button>`
+          : nothing
+      }
       <div class="grow"></div>
       ${
         this.stale

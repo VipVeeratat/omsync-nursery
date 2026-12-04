@@ -19,6 +19,11 @@ for review. The user's choice and notes are saved as <name>.review.json, and pix
 proposal frame in <name>.edits/. `render` draws a proposal headless into <name>.sheet.png for its
 author to check, and `proposals` prints the reviews and edits.
 
+The "New scene" button (PUT /api/new-scene) writes a starter scene module, adds it to nursery.js
+and builds scenes.json and scenes.css again. The trash button beside the scene's name
+(DELETE /api/scene/ID) removes a scene that is not yet committed. Both need Node.js; see
+nursery.studio.scene_files.
+
 The Verify view lists the runs of `nursery verify` (.nursery/verify/<run>/findings.json), starts a
 new run, replays a finding with the checker's own harness (served from nursery/verify/), and saves
 the owner's triage marks to .nursery/verify/triage.json.
@@ -41,7 +46,6 @@ import time
 from pathlib import Path
 from urllib.parse import urlparse
 
-from nursery import catalog
 from nursery.headless import studio_result
 from nursery.launcher import open_app
 from nursery.paths import (
@@ -54,7 +58,9 @@ from nursery.paths import (
     STORE,
     STUDIO,
     module_path,
+    scene_labels,
 )
+from nursery.studio import scene_files
 from nursery.verify import run as verify
 
 NAME = re.compile(r"^[\w.-]+$")
@@ -69,6 +75,11 @@ TYPES = {
     ".png": "image/png",
     ".txt": "text/plain; charset=utf-8",
 }
+
+
+def scene_ids() -> tuple[str, ...]:
+    """The scene ids in scenes.json, read on each call: a scene made in the studio shows at once."""
+    return tuple(scene_labels())
 
 
 def head_file(path: Path) -> str | None:
@@ -111,23 +122,25 @@ def source_lines(path: Path) -> dict:
 
 
 def meta() -> dict:
-    """Each scene's id, source path and the lines its functions and cast labels are on. Elements
-    and painters come from the JS modules directly."""
+    """Each scene's id, source path and the lines its functions and cast labels are on, and whether
+    the studio may remove it (scene_files.removable). Elements and painters come from the JS
+    modules directly."""
     return {
         "scenes": [
             {
                 "id": sid,
                 "path": str(module_path(sid).relative_to(ROOT)),
                 **source_lines(module_path(sid)),
+                "removable": scene_files.removable(sid),
             }
-            for sid in catalog.SCENE_IDS
+            for sid in scene_ids()
         ]
     }
 
 
 def scene_dir(sid: str) -> Path:
     """A scene's folder in .nursery."""
-    if sid not in catalog.SCENE_IDS:
+    if sid not in scene_ids():
         raise KeyError(sid)
     return STORE / sid
 
@@ -397,7 +410,7 @@ class Studio(http.server.BaseHTTPRequestHandler):
         elif len(parts) == 3 and parts[:2] == ["api", "scene"]:
             self.send_json(saved(parts[2]))
         elif parts == ["api", "proposals"]:
-            self.send_json({sid: proposals(sid, False) for sid in catalog.SCENE_IDS})
+            self.send_json({sid: proposals(sid, False) for sid in scene_ids()})
         elif parts[:2] == ["api", "verify"]:
             return self.send_verify(parts[2:])
         else:
@@ -449,6 +462,9 @@ class Studio(http.server.BaseHTTPRequestHandler):
         if not self.local():
             return
         parts = self.route()
+        if parts == ["api", "new-scene"]:
+            self.make_scene()
+            return
         try:
             if target := edit_folder(parts):
                 save_edit(*target, self.body())
@@ -458,7 +474,7 @@ class Studio(http.server.BaseHTTPRequestHandler):
                 (folder / f"{parts[3]}.review.json").write_text(review, encoding="utf-8")
             elif parts == ["api", "verify", "start"]:
                 body = self.body() or {}
-                scenes = [str(x) for x in body.get("scenes") or [] if x in catalog.SCENE_IDS]
+                scenes = [str(x) for x in body.get("scenes") or [] if x in scene_ids()]
                 rules = [str(x) for x in body.get("rules") or [] if x in verify.RULE_NAMES]
                 if not RUNNER.start(scenes, rules):
                     self.send(409)
@@ -477,10 +493,38 @@ class Studio(http.server.BaseHTTPRequestHandler):
             return
         self.send(204)
 
+    def make_scene(self) -> None:
+        """PUT /api/new-scene {id, label, group}: 200 with the id, or an error the studio shows."""
+        try:
+            body = self.body()
+        except ValueError:
+            body = None
+        body = body if isinstance(body, dict) else {}
+        sid = str(body.get("id", "")).strip()
+        label, group = str(body.get("label", "")), str(body.get("group", ""))
+        self.change_scenes(lambda: scene_files.create(sid, label, group), sid)
+
+    def change_scenes(self, change, sid: str) -> None:
+        """Run a scene_files change and answer: 200 with the id, 400 when the change is refused, or
+        500 when it failed. The message in {error} is for the studio to show."""
+        try:
+            change()
+        except scene_files.SceneRefusedError as error:
+            self.send(400, json.dumps({"error": str(error)}).encode())
+            return
+        except (RuntimeError, OSError) as error:
+            message = f"The scenes could not be changed: {error}"
+            self.send(500, json.dumps({"error": message}).encode())
+            return
+        self.send_json({"id": sid})
+
     def do_DELETE(self):
         if not self.local():
             return
         parts = self.route()
+        if len(parts) == 3 and parts[:2] == ["api", "scene"]:
+            self.change_scenes(lambda: scene_files.remove(parts[2]), parts[2])
+            return
         try:
             if target := edit_folder(parts):
                 drop_edit(*target)
@@ -545,7 +589,7 @@ def print_problem(folder: Path, item: dict) -> None:
 
 def check(only: str | None) -> int:
     """Runs the studio's check page headless and prints each edit's state. Returns the exit code."""
-    every = catalog.SCENE_IDS
+    every = scene_ids()
     sids = [only] if only else [s for s in every if (STORE / s / "edits").is_dir()]
     if only and only not in every:
         raise SystemExit(f"unknown scene {only!r}")
@@ -574,7 +618,7 @@ def check(only: str | None) -> int:
 def render(sid: str, name: str) -> int:
     """Draws a proposal headless into <name>.sheet.png and prints its variants. Returns the exit
     code: 1 when the proposal or a variant fails to draw."""
-    if sid not in catalog.SCENE_IDS:
+    if sid not in scene_ids():
         raise SystemExit(f"unknown scene {sid!r}")
     if not (STORE / sid / "proposals" / f"{name}.js").is_file():
         raise SystemExit(f"no proposal at .nursery/{sid}/proposals/{name}.js")
@@ -598,7 +642,7 @@ def render(sid: str, name: str) -> int:
 
 def list_proposals(only: str | None) -> None:
     """Prints each proposal's review state, the user's notes and the pixel edits on its frames."""
-    for sid in [only] if only else catalog.SCENE_IDS:
+    for sid in [only] if only else scene_ids():
         for p in proposals(sid, with_edits=True):
             review = p["review"]
             if not review:

@@ -6,14 +6,15 @@
 // It owns the scene's model (services/scene-model.js), the editing and review sessions, every
 // scene's proposals for the inbox, and keeping current: when the code on disk changes it reloads
 // itself where you were (or waits while you have unsaved edits), and when an agent posts or
-// revises a proposal it reads it again.
+// revises a proposal it reads it again. It also sends the "New scene" form and the "Remove scene"
+// choice to the server, and then reloads on the new scene or on the first one.
 import { api } from "../services/api.js";
 import { EditorSession } from "../services/editor-session.js";
 import { ReviewSession } from "../services/review-session.js";
-import { SCENES, SceneModel, sceneById, stubProposal } from "../services/scene-model.js";
+import { meta, SCENES, SceneModel, sceneById, stubProposal } from "../services/scene-model.js";
 import { VerifySession } from "../services/verify-session.js";
 import { watch } from "../services/watch.js";
-import { css, html, LitElement } from "../ui/lit.js";
+import { css, html, LitElement, nothing } from "../ui/lit.js";
 import { shared } from "../ui/shared.js";
 
 const recall = (store, key, fallback) => {
@@ -32,7 +33,17 @@ const keep = (store, key, value) => {
 };
 
 // Actions that leave the editor, so wait on the unsaved-edits choice while it holds edits.
-const EXITS = new Set(["close-editor", "scene", "view", "tab", "family", "review", "reload"]);
+const EXITS = new Set([
+  "close-editor",
+  "scene",
+  "view",
+  "tab",
+  "family",
+  "review",
+  "reload",
+  "new-scene",
+  "remove-scene",
+]);
 
 export class NurseryApp extends LitElement {
   static properties = {
@@ -49,6 +60,9 @@ export class NurseryApp extends LitElement {
     stale: { state: true },
     version: { state: true },
     pending: { state: true }, // an exit from a dirty editor, waiting on the unsaved-edits choice
+    creating: { state: true }, // the "New scene" form while it is open: { busy, error }
+    removing: { state: true }, // the "Remove scene" dialog while it is open: { sid, busy, error }
+    removable: { state: true }, // the ids of the scenes the server lets the studio remove
   };
 
   static styles = [
@@ -121,6 +135,10 @@ export class NurseryApp extends LitElement {
       onProposals: () => this.loadInbox(),
     });
     this.loadInbox();
+    meta().then(
+      (m) => (this.removable = new Set(m.scenes.filter((s) => s.removable).map((s) => s.id))),
+      () => (this.removable = new Set()),
+    );
     window.addEventListener("beforeunload", this.onUnload);
   }
 
@@ -321,9 +339,61 @@ export class NurseryApp extends LitElement {
       case "reload":
         this.reload();
         break;
+      case "new-scene":
+        this.creating = { busy: false, error: null };
+        break;
+      case "cancel-new-scene":
+        this.creating = null;
+        break;
+      case "create-scene":
+        await this.createScene(a);
+        return;
+      case "remove-scene":
+        this.removing = { sid: this.sid, busy: false, error: null };
+        break;
+      case "cancel-remove-scene":
+        this.removing = null;
+        break;
+      case "confirm-remove-scene":
+        await this.removeScene(a.sid);
+        return;
     }
     // Code changed on disk while the editor held unsaved edits: now it is closed, show it.
     if (this.stale && !this.editor && EXITS.has(a.type) && a.type !== "reload") this.reload();
+  }
+
+  // Asks the server to make the scene, then reloads the page on it, so the new module and the new
+  // scene list load. On a refusal the form stays open and shows why.
+  async createScene({ id, label, group }) {
+    this.creating = { busy: true, error: null };
+    try {
+      await api("PUT", "/api/new-scene", { id, label, group });
+    } catch (error) {
+      this.creating = { busy: false, error: error.message };
+      return;
+    }
+    this.leaveEditor();
+    this.sid = id;
+    this.view = "scene";
+    this.selected = null;
+    this.reload();
+  }
+
+  // Asks the server to remove the scene, then reloads the page on the first other scene. On a
+  // refusal the dialog stays open and shows why.
+  async removeScene(sid) {
+    this.removing = { sid, busy: true, error: null };
+    try {
+      await api("DELETE", `/api/scene/${encodeURIComponent(sid)}`);
+    } catch (error) {
+      this.removing = { sid, busy: false, error: error.message };
+      return;
+    }
+    this.leaveEditor();
+    this.sid = SCENES.find((s) => s.id !== sid).id;
+    this.view = "scene";
+    this.selected = null;
+    this.reload();
   }
 
   // Clears the editor session, whichever way it was left, and says where the editor goes back to.
@@ -340,7 +410,14 @@ export class NurseryApp extends LitElement {
     for (const p of waiting) counts[p.sid] = (counts[p.sid] ?? 0) + 1;
     const mode = ["editor", "review", "verify"].includes(this.view) ? this.view : "browse";
     return html`
-      <top-bar .view=${this.view} .heading=${scene.label} .theme=${this.theme} .inbox=${waiting.length} .stale=${this.stale}></top-bar>
+      <top-bar
+        .view=${this.view}
+        .heading=${scene.label}
+        .theme=${this.theme}
+        .inbox=${waiting.length}
+        .stale=${this.stale}
+        .removable=${Boolean(this.removable?.has(this.sid))}
+      ></top-bar>
       <div class="body">
         <scene-rail .scenes=${SCENES} .sid=${this.sid} .waiting=${counts}></scene-rail>
         <main class="center">${this.renderCenter()}</main>
@@ -358,7 +435,21 @@ export class NurseryApp extends LitElement {
           .version=${this.version}
         ></side-panel>
       </div>
+      ${this.renderNewScene()} ${this.renderRemoveScene()}
     `;
+  }
+
+  renderNewScene() {
+    if (!this.creating) return nothing;
+    const { busy, error } = this.creating;
+    return html`<new-scene-dialog .scenes=${SCENES} ?busy=${busy} .error=${error}></new-scene-dialog>`;
+  }
+
+  renderRemoveScene() {
+    if (!this.removing) return nothing;
+    const { sid, busy, error } = this.removing;
+    const scene = { id: sid, label: sceneById(sid)?.label ?? sid };
+    return html`<remove-scene-dialog .scene=${scene} ?busy=${busy} .error=${error}></remove-scene-dialog>`;
   }
 
   renderCenter() {

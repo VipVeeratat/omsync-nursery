@@ -1,5 +1,6 @@
 // The rail down the left: each scene as its own pixel icon, as on the sign-in page, with its name
-// on hover and a count of proposals waiting in it.
+// on hover and a count of proposals waiting in it. Under the last scene, "New scene" opens the form
+// that makes one (new-scene-dialog.js).
 import { iconSvg } from "/js/kit/pixel.js";
 import { act } from "../ui/action.js";
 import { css, html, LitElement, nothing, unsafeSVG } from "../ui/lit.js";
@@ -72,6 +73,14 @@ export class SceneRail extends LitElement {
         transition: opacity 0.12s;
         z-index: 10;
       }
+      button.add {
+        border: 1px dashed var(--border-strong);
+        color: var(--muted);
+      }
+      button.add:hover {
+        border-color: var(--accent);
+        color: var(--accent);
+      }
       button:hover .tip,
       button:focus-visible .tip {
         opacity: 1;
@@ -80,6 +89,14 @@ export class SceneRail extends LitElement {
   ];
 
   render() {
+    return html`${this.renderScenes()}
+      <button class="add" aria-label="New scene" @click=${() => act(this, "new-scene")}>
+        <n-icon name="plus" size="20"></n-icon>
+        <span class="tip">New scene</span>
+      </button>`;
+  }
+
+  renderScenes() {
     return (this.scenes ?? []).map((scene) => {
       const count = this.waiting?.[scene.id] ?? 0;
       return html`<button

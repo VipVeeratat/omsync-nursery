@@ -5,7 +5,11 @@ export async function api(method, path, body) {
     headers: body ? { "Content-Type": "application/json" } : {},
     body: body ? JSON.stringify(body) : undefined,
   });
-  if (!response.ok) throw new Error(`${method} ${path}: ${response.status}`);
+  if (!response.ok) {
+    // A route that refuses a request can say why in {error}; the others send no body.
+    const refusal = await response.json().catch(() => null);
+    throw new Error(refusal?.error ?? `${method} ${path}: ${response.status}`);
+  }
   return response.status === 204 ? null : response.json();
 }
 
