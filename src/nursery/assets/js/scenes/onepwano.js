@@ -98,6 +98,15 @@ const LIGHT = {
   // The sky effects.
   petal: ["#ffd3e4", "#f7a8c8"],
   lantern: ["#ffd987", "#ffa94d", "#b2442e"],
+  // Hanabi shells: [core, tip] for gold, red, pink, white, then the rarer blue and green.
+  hanabi: [
+    ["#ffd46a", "#ff9a3c"],
+    ["#ff6a5a", "#d8392b"],
+    ["#ff9ccc", "#f06aa8"],
+    ["#ffffff", "#ffe6b8"],
+    ["#8ab8ff", "#4a7ae0"],
+    ["#9af0a0", "#3cc070"],
+  ],
   hat: { y: "#f2d27a", Y: "#d2a948", r: "#d8392b", b: "#e9c062", d: "#b88a3a" },
   // The townsfolk.
   skin: ["#ffe2c6", "#f4c9a0", "#d8a47c"],
@@ -222,6 +231,14 @@ const DARK = {
   bark: ["#5a4656", "#443444", "#302434"],
   petal: ["#e8b4dc", "#c890c8"],
   lantern: ["#ffe2a0", "#ffb35a", "#a8442e"],
+  hanabi: [
+    ["#ffe08a", "#ffa040"],
+    ["#ff7a68", "#e8402e"],
+    ["#ffb0d8", "#f478b4"],
+    ["#ffffff", "#fff0c8"],
+    ["#a0c8ff", "#5a8cff"],
+    ["#a8ffb0", "#48d880"],
+  ],
   hat: { y: "#c8b070", Y: "#a08850", r: "#a83040", b: "#b89a60", d: "#7a6448" },
   skin: ["#d6bcc8", "#b89aac", "#93788e"],
   hair: ["#241c30", "#18121f"],
@@ -1494,6 +1511,110 @@ function drawShower(g, f, shower, pine, amount) {
   g.ctx.globalAlpha = 1;
 }
 
+// Hanabi: at night, once the town reaches the eighth watering, a firework goes up every 6 to 12 s
+// from behind the town. A shell climbs with a faint trail, then bursts into a round chrysanthemum
+// of sparks that spread, droop and fade; now and then a second ring bursts inside the first. They
+// stay to the sides of the sky, clear of the page centre. The level-8 charged watering's finale
+// fires a volley of four. A shell is { at, rise, x, y, from, r, n, tone, inner, spin }: its launch
+// time, its climb in seconds, where it bursts, where it rises from, its radius, its spark count,
+// its colour (an index into the palette's hanabi) and the inner ring's colour, or -1.
+const HANABI_LIFE = 2.2; // seconds from the burst until the last spark is gone
+const HANABI_GLOW = 0.7; // seconds the burst lights the sky round it
+
+function hanabiShell(f, at) {
+  const { cols, groundY, rand } = f;
+  const r = Math.round(clamp(groundY * 0.12, 7, 14) + rand() * 2);
+  const side = rand() < 0.5;
+  const x = Math.round(cols * (side ? 0.06 + rand() * 0.24 : 0.7 + rand() * 0.24));
+  const top = r + 3;
+  const y = Math.round(top + rand() * Math.max(2, groundY * 0.3 - top));
+  const pick = () => (rand() < 0.15 ? 4 + Math.floor(rand() * 2) : Math.floor(rand() * 4));
+  return {
+    at,
+    rise: 1 + rand() * 0.5,
+    x,
+    y,
+    from: x + Math.round((rand() - 0.5) * 8),
+    r,
+    n: 18 + Math.floor(rand() * 8),
+    tone: pick(),
+    inner: rand() < 0.35 ? pick() : -1,
+    spin: rand() * 6.28,
+  };
+}
+
+// Launches one shell now (or after `delay` s), keeping only the shells still in the sky.
+function launchHanabi(f, fw, delay = 0) {
+  fw.shells = fw.shells.filter((s) => f.time < s.at + s.rise + HANABI_LIFE);
+  fw.shells.push(hanabiShell(f, f.time + delay));
+}
+
+function hanabiRing(g, s, a, r, n, [core, tip], spin) {
+  const spread = 1 - Math.exp(-4 * a);
+  const fadeOut = clamp(1 - (a / HANABI_LIFE) ** 1.6, 0, 1);
+  for (let k = 0; k < n; k += 1) {
+    const ang = spin + (k / n) * 6.28;
+    const reach = r * (0.85 + hash(k, s.x, s.n) * 0.25);
+    const droop = 3 * a * a;
+    const x = s.x + Math.cos(ang) * reach * spread;
+    const y = s.y + Math.sin(ang) * reach * spread + droop;
+    // A short tail back toward the centre, then the spark.
+    g.ctx.globalAlpha = fadeOut * 0.45;
+    const back = 0.82;
+    rect(g, tip, Math.round(s.x + (x - s.x) * back), Math.round(s.y + (y - s.y - droop) * back + droop), 1, 1);
+    g.ctx.globalAlpha = fadeOut * 0.8;
+    rect(g, core, Math.round(s.x + (x - s.x) * 0.6), Math.round(s.y + (y - s.y - droop) * 0.6 + droop * 0.6), 1, 1);
+    g.ctx.globalAlpha = fadeOut * (hash(k, Math.floor(a * 12)) < 0.12 && a > 1 ? 0.3 : 1);
+    rect(g, a < 0.6 ? core : tip, Math.round(x), Math.round(y), 1, 1);
+  }
+}
+
+function drawHanabi(g, f, fw) {
+  const tones = g.pal.hanabi;
+  for (const s of fw.shells) {
+    const t = f.time - s.at;
+    if (t < 0) continue;
+    if (t < s.rise) {
+      // The climb: a bright head easing to a stop, trailing three fading sparks.
+      const ease = (u) => 1 - (1 - u) ** 2;
+      for (let i = 3; i >= 0; i -= 1) {
+        const u = ease(clamp((t - i * 0.05) / s.rise, 0, 1));
+        g.ctx.globalAlpha = i ? 0.5 - i * 0.12 : 1;
+        const y = Math.round(f.groundY - 14 + (s.y - f.groundY + 14) * u);
+        const x = Math.round(s.from + (s.x - s.from) * u + Math.sin(t * 9) * 0.4);
+        rect(g, tones[s.tone][i ? 1 : 0], x, y, 1, 1);
+      }
+      continue;
+    }
+    const a = t - s.rise;
+    if (a >= HANABI_LIFE) continue;
+    hanabiRing(g, s, a, s.r, s.n, tones[s.tone], s.spin);
+    if (s.inner >= 0 && a > 0.15) hanabiRing(g, s, a - 0.15, s.r * 0.5, Math.round(s.n * 0.6), tones[s.inner], -s.spin);
+  }
+  g.ctx.globalAlpha = 1;
+}
+
+// The burst's light: a soft glow round each fresh burst, laid over the clouds, the far castle and
+// the giant pine behind it, so they catch the colour for a moment.
+function drawHanabiGlow(g, f, fw) {
+  for (const s of fw.shells) {
+    const a = f.time - s.at - s.rise;
+    if (a < 0 || a >= HANABI_GLOW) continue;
+    const strength = 1 - a / HANABI_GLOW;
+    const colour = g.pal.hanabi[s.tone][0];
+    // Three soft round layers, each one smaller and brighter toward the burst.
+    for (let ring = 3; ring >= 1; ring -= 1) {
+      const rr = Math.round(s.r * (0.9 + ring * 0.7));
+      g.ctx.globalAlpha = strength * 0.06;
+      for (let dy = -rr; dy <= rr; dy += 1) {
+        const half = Math.round(Math.sqrt(rr * rr - dy * dy));
+        rect(g, colour, s.x - half, s.y + dy, half * 2 + 1, 1);
+      }
+    }
+  }
+  g.ctx.globalAlpha = 1;
+}
+
 // The floating lanterns: paper lanterns that rise from the town, swaying, and fade near the top.
 function drawLanterns(g, f, lanterns) {
   const [lit, shade, cap] = g.pal.lantern;
@@ -1826,6 +1947,19 @@ const animals = [
 
 const extras = runCast(
   [
+    drawStep("fireworks", (g, f) => {
+      if (f.reduced || f.stage < 8 || !isNight(f)) return;
+      drawHanabiGlow(g, f, f.extra.fireworks);
+      drawHanabi(g, f, f.extra.fireworks);
+    }),
+    {
+      label: "hanabi fireworks over the town (night)",
+      kind: "effect",
+      layer: "in front of the plants, behind the animals",
+      arrives: 8,
+      fixed: "one shell every 6 to 12 s, and a volley of four at the full watering's finale",
+      sprites: ["fireworks"],
+    },
     ...animals,
     ...birds,
     ...townsfolk,
@@ -1913,7 +2047,12 @@ const extras = runCast(
           ph: rand() * 6.28,
         })),
         hat: { next: (f.time ?? 0) + 14, start: -Infinity, dir: 1, y: 0.3 },
+        fireworks: { next: (f.time ?? 0) + 3, shells: [], volley: null },
       };
+    },
+    busy(f) {
+      const fw = f.extra?.fireworks;
+      return Boolean(fw?.shells.some((s) => f.time < s.at + s.rise + HANABI_LIFE));
     },
     update(f) {
       // The sparrows come to their roof from the fourth watering, by day, once it is built.
@@ -1933,6 +2072,15 @@ const extras = runCast(
         },
         f.stage >= 3,
       );
+      const fw = f.extra.fireworks;
+      const sky = f.stage >= 8 && isNight(f) && !f.reduced;
+      tickTimer(f, fw, [6, 6], () => launchHanabi(f, fw), sky);
+      // The full watering's finale: a volley of four as its jets go up, once per release.
+      const jet = f.fountain;
+      if (sky && jet?.level === 8 && jet.jetting && fw.volley !== jet.start) {
+        fw.volley = jet.start;
+        for (let i = 0; i < 4; i += 1) launchHanabi(f, fw, i * 0.35);
+      }
     },
   },
 );
@@ -1953,6 +2101,22 @@ const SPRITES = {
       f,
       [0, 1, 2].map((i) => ({ x: 20 + i * 20, off: 0.4 + i * 0.15, speed: 3, ph: i })),
     );
+  },
+  fireworks: (g) => {
+    const f = { cols: g.cols, groundY: g.groundY, time: 2, theme: g.theme };
+    const shell = {
+      at: 0,
+      rise: 1,
+      x: Math.round(g.cols / 2),
+      y: 14,
+      from: 30,
+      r: 10,
+      n: 22,
+      tone: 0,
+      inner: 2,
+      spin: 0,
+    };
+    drawHanabi(g, f, { shells: [shell, { ...shell, at: 1.4, x: shell.x - 18, tone: 1, inner: -1 }] });
   },
   "straw-hat": (g, frame) => drawHat(g, 30, 30, frame.phase ?? 0),
   "blossom-shower": (g) => {
